@@ -95,7 +95,7 @@ namespace AstroModIntegrator
             ulong indexLength = indexEndOffset - indexOffset;
             writer.Write((byte)0);
             writer.Write(PakExtractor.UE4_PAK_MAGIC); // magic number
-            writer.Write((int)4); // type 4
+            writer.Write((int)3); // type 3
             writer.Write(indexOffset);
             writer.Write(indexLength);
 

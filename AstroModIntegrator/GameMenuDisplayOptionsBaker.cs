@@ -25,7 +25,7 @@ namespace AstroModIntegrator
         public UAsset Bake(byte[] superRawData, EngineVersion engVer)
         {
             UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
+            y.UseSeparateBulkDataFiles = !ParentIntegrator.EarlyAccess;
             y.CustomSerializationFlags = CustomSerializationFlags.SkipParsingBytecode | CustomSerializationFlags.SkipPreloadDependencyLoading;
             var reader = new AssetBinaryReader(new MemoryStream(superRawData), y);
             y.Read(reader);

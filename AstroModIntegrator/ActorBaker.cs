@@ -16,9 +16,12 @@ namespace AstroModIntegrator
         private readonly Export refData1B; // ObjectProperty
         private readonly Export refData2B; // Template category
         private readonly Export refData3B; // SCS_Node
+        private ModIntegrator ParentIntegrator;
 
-        public ActorBaker()
+        public ActorBaker(ModIntegrator parentIntegrator)
         {
+            ParentIntegrator = parentIntegrator;
+
             UAsset y = new UAsset(EngineVersion.VER_UE4_18);
             y.Read(new AssetBinaryReader(new MemoryStream(Properties.Resources.ActorTemplate), y));
             refData1B = y.Exports[6];
@@ -29,7 +32,7 @@ namespace AstroModIntegrator
         public UAsset Bake(string[] newComponents, byte[] superRawData, EngineVersion engVer)
         {
             UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
+            y.UseSeparateBulkDataFiles = !ParentIntegrator.EarlyAccess;
             y.CustomSerializationFlags = CustomSerializationFlags.SkipParsingBytecode | CustomSerializationFlags.SkipPreloadDependencyLoading | CustomSerializationFlags.SkipParsingExports;
             var reader = new AssetBinaryReader(new MemoryStream(superRawData), y);
             y.Read(reader);
@@ -130,7 +133,7 @@ namespace AstroModIntegrator
                     0x00,
                 });
                 rawData.AddRange(noneRef);
-                rawData.Add((byte)0);
+                if (!ParentIntegrator.EarlyAccess) rawData.Add((byte)0);
                 rawData.AddRange(BitConverter.GetBytes(bigNewLink.Index));
 
                 refData1.OuterIndex = FPackageIndex.FromRawIndex(bgcLocation + 1); // BlueprintGeneratedClass category

@@ -21,6 +21,8 @@ namespace AstroModIntegrator
         public static readonly string TemplateTextureName = "ui_icon_package_empty";
         public override void Execute(ICustomRoutineAPI api)
         {
+            if (api.GetEarlyAccess()) return; // disabled in EA
+
             api.LogToDisk("Starting built-in routine " + RoutineID, false);
 
             UAsset crateMaterialTemplate = api.FindFile(TemplatePath);

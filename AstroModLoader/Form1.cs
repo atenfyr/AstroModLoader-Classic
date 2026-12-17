@@ -296,11 +296,10 @@ namespace AstroModLoader
             AMLUtils.InvokeUI(() =>
             {
                 if (!ModManager.ValidPlatformTypesToPaths.ContainsKey(newPlatform)) return;
-                ModManager.GamePath = null;
                 ModManager.Platform = newPlatform;
-                ModManager.DeterminePaths();
                 ModManager.GamePath = ModManager.ValidPlatformTypesToPaths[newPlatform];
                 ModManager.VerifyGamePath();
+                ModManager.DeterminePaths();
                 ModManager.ApplyGamePathDerivatives();
                 ModManager.VerifyIntegrity();
                 ModManager.SyncIndependentConfigToDisk();
@@ -1114,7 +1113,7 @@ namespace AstroModLoader
                 {
                     case 0:
                         // install
-                        if (!UE4SSManager.Install(ModManager.GetBinaryDir(), ModManager.InstallPathLua, this)) return;
+                        if (!UE4SSManager.Install(ModManager.GetBinaryDir(), ModManager.InstallPathLua, ModManager.GameID == "AstroEA", this)) return;
                         AMLUtils.InvokeUI(() => this.ShowBasicButton("Successfully installed UE4SS.", "OK", null, null));
                         ModManager.CheckUE4SSInstalled();
                         break;
@@ -1221,7 +1220,7 @@ namespace AstroModLoader
 
             if (!Program.CommandLineOptions.ServerMode)
             {
-                if (ModManager.Platform == PlatformType.Steam)
+                if (ModManager.Platform == PlatformType.Steam || ModManager.Platform == PlatformType.SteamEA)
                 {
                     AMLUtils.OpenURL(@"steam://run/361420");
                     return;

@@ -22,7 +22,7 @@ namespace AstroModIntegrator
         public UAsset Bake(Metadata[] allMods, List<string> optionalModIDs, byte[] superRawData, EngineVersion engVer)
         {
             UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
+            y.UseSeparateBulkDataFiles = !ParentIntegrator.EarlyAccess;
             y.CustomSerializationFlags = CustomSerializationFlags.SkipParsingBytecode | CustomSerializationFlags.SkipPreloadDependencyLoading;
             y.Read(new AssetBinaryReader(new MemoryStream(superRawData), y));
 
@@ -111,7 +111,7 @@ namespace AstroModIntegrator
         public UAsset Bake2(byte[] superRawData, EngineVersion engVer)
         {
             UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
+            y.UseSeparateBulkDataFiles = !ParentIntegrator.EarlyAccess;
             y.Read(new AssetBinaryReader(new MemoryStream(superRawData), y));
 
             NormalExport cat1 = null;
@@ -143,7 +143,7 @@ namespace AstroModIntegrator
         public UAsset Bake3(byte[] superRawData, EngineVersion engVer)
         {
             UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
+            y.UseSeparateBulkDataFiles = !ParentIntegrator.EarlyAccess;
             y.Read(new AssetBinaryReader(new MemoryStream(superRawData), y));
 
             FPackageIndex brandNewLink = y.AddImport(new Import("/Script/Engine", "BlueprintGeneratedClass", y.AddImport(new Import("/Script/CoreUObject", "Package", FPackageIndex.FromRawIndex(0), "/Game/Integrator/IntegratorStatics_BP", false, y)), "IntegratorStatics_BP_C", false, y));

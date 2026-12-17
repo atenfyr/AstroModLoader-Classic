@@ -46,6 +46,8 @@ namespace AstroModLoader
         public static bool EnableCustomRoutines;
         public static List<string> OptionalModIDs;
 
+        public string GameID => (Platform != PlatformType.Unknown && Platform != PlatformType.Server && ValidPlatformTypesToPaths.TryGetValue(Platform, out string val) && new DirectoryInfo(val).Name == "AstroEA") ? "AstroEA" : "Astro";
+
         public ModHandler(Form1 baseForm)
         {
             BaseForm = baseForm;
@@ -73,7 +75,11 @@ namespace AstroModLoader
             //automaticWin10Path = null;
 
             ValidPlatformTypesToPaths = new Dictionary<PlatformType, string>();
-            if (automaticSteamPath != null) ValidPlatformTypesToPaths[PlatformType.Steam] = automaticSteamPath;
+            if (automaticSteamPath != null)
+            {
+                ValidPlatformTypesToPaths[PlatformType.Steam] = automaticSteamPath;
+                ValidPlatformTypesToPaths[PlatformType.SteamEA] = Path.Combine(automaticSteamPath, "AstroEA");
+            }
             if (automaticWin10Path != null) ValidPlatformTypesToPaths[PlatformType.Win10] = automaticWin10Path;
 
             SyncIndependentConfigFromDisk();
@@ -86,11 +92,6 @@ namespace AstroModLoader
             RefreshAllPlatformsList();
             if (!ValidPlatformTypesToPaths.ContainsKey(Platform) && AllPlatforms.Count > 0) Platform = AllPlatforms[0];
             if (Program.CommandLineOptions.ServerMode) Platform = PlatformType.Server;
-
-            DeterminePaths();
-            SyncModsFromDisk();
-            SyncDependentConfigFromDisk();
-            VerifyGamePath();
 
             if (Program.CommandLineOptions.ServerMode && Directory.Exists(Path.Combine(BasePath, "Saved")))
             {
@@ -126,6 +127,12 @@ namespace AstroModLoader
                     }
                 }
             }
+
+            VerifyGamePath();
+
+            DeterminePaths();
+            SyncModsFromDisk();
+            SyncDependentConfigFromDisk();
 
             ApplyGamePathDerivatives();
             VerifyIntegrity();
@@ -387,7 +394,7 @@ namespace AstroModLoader
 
             try
             {
-                string[] allExes = Directory.GetFiles(Path.Combine(GamePath, "Astro", "Binaries"), "*.exe", SearchOption.AllDirectories);
+                string[] allExes = Directory.GetFiles(Path.Combine(GamePath, GameID, "Binaries"), "*.exe", SearchOption.AllDirectories);
                 if (allExes.Length > 0) BinaryFilePath = allExes[0];                
             }
             catch (Exception ex)
@@ -465,6 +472,7 @@ namespace AstroModLoader
         public void DeterminePaths()
         {
             string normalSteamBasePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Astro");
+            string normalSteamEABasePath = Path.Combine(GamePath, "AstroEA");
             string normalMicrosoftStoreBasePath = normalSteamBasePath;// Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", "SystemEraSoftworks.29415440E1269_ftk5pbg2rayv2", "LocalState", "Astro");
 
             BasePath = null;
@@ -478,12 +486,15 @@ namespace AstroModLoader
                 {
                     BasePath = Path.Combine(GamePath != null ? GamePath : Directory.GetCurrentDirectory(), "Astro");
                 }
-                else if (Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) != null)
+                else
                 {
                     switch(Platform)
                     {
                         case PlatformType.Steam:
                             BasePath = normalSteamBasePath;
+                            break;
+                        case PlatformType.SteamEA:
+                            BasePath = normalSteamEABasePath;
                             break;
                         case PlatformType.Win10:
                             BasePath = normalMicrosoftStoreBasePath;
@@ -651,6 +662,7 @@ namespace AstroModLoader
         public bool MismatchedSteamworksDLL = false;
         private static readonly byte[] steamsworksDLLHash1 = new byte[] { 231, 116, 51, 9, 76, 86, 67, 54, 133, 166, 138, 68, 54, 232, 27, 118, 195, 181, 225, 245 };
         private static readonly byte[] steamsworksDLLHash2 = new byte[] { 35, 130, 67, 134, 123, 47, 45, 175, 84, 172, 13, 213, 243, 182, 143, 157, 153, 248, 171, 175 };
+        private static readonly byte[] steamsworksDLLHash3 = new byte[] { 52, 32, 107, 95, 195, 247, 251, 128, 214, 179, 139, 229, 102, 106, 75, 39, 216, 1, 198, 161 };
         public void VerifyIntegrity()
         {
             MismatchedSteamworksDLL = false;
@@ -665,7 +677,7 @@ namespace AstroModLoader
                     {
                         var data = File.ReadAllBytes(dllPaths[0]);
                         var hash = SHA1.Create().ComputeHash(data);
-                        if (!hash.SequenceEqual(steamsworksDLLHash1) && !hash.SequenceEqual(steamsworksDLLHash2)) MismatchedSteamworksDLL = true;
+                        if (!hash.SequenceEqual(steamsworksDLLHash1) && !hash.SequenceEqual(steamsworksDLLHash2) && !hash.SequenceEqual(steamsworksDLLHash3)) MismatchedSteamworksDLL = true;
                     }
                 }
             }
@@ -1146,7 +1158,7 @@ namespace AstroModLoader
                     if (mod.Enabled && mod.IsOptional) optionalMods.Add(mod.CurrentModData.ModID);
                 }
 
-                var OurIntegrator = new ModIntegrator()
+                var OurIntegrator = new ModIntegrator(GameID == "AstroEA")
                 {
                     RefuseMismatchedConnections = RefuseMismatchedConnections,
                     Verbose = true,
@@ -1155,7 +1167,7 @@ namespace AstroModLoader
                 };
 
                 if (TableHandler.ShouldContainOptionalColumn()) OurIntegrator.OptionalModIDs = optionalMods;
-                OurIntegrator.IntegrateMods(InstallPath, Path.Combine(GamePath, "Astro", "Content", "Paks"), null, null, true, !DisableLuaCleanup);
+                OurIntegrator.IntegrateMods(InstallPath, Path.Combine(GamePath, GameID, "Content", "Paks"), null, null, true, !DisableLuaCleanup);
 
                 sw.Stop();
                 string tm = sw.Elapsed.TotalMilliseconds.ToString("#.##");
@@ -1339,12 +1351,13 @@ namespace AstroModLoader
                 string PipeUniqID_ModIntegrator = Program.PipeUniqID + "-ModIntegrator";
                 Task task = Program.StartNamedPipeServer(PipeUniqID_ModIntegrator, BaseForm, cs.Token, 1, true);
 
-                string parms = "-i \"" + InstallPath.TrimEnd(['/', '\\']) + "\" -g \"" + Path.Combine(GamePath, "Astro", "Content", "Paks").TrimEnd(['/', '\\']) + "\" --pak_to_named_pipe " + PipeUniqID_ModIntegrator + " --extract_lua --disable_clean_lua " + (EnableCustomRoutines ? "--enable_custom_routines " : "") + (RefuseMismatchedConnections ? "" : "--disable_refuse_mismatched_connections ");
+                string parms = "-i \"" + InstallPath.TrimEnd(['/', '\\']) + "\" -g \"" + Path.Combine(GamePath, GameID, "Content", "Paks").TrimEnd(['/', '\\']) + "\" --pak_to_named_pipe " + PipeUniqID_ModIntegrator + " --extract_lua --disable_clean_lua " + (EnableCustomRoutines ? "--enable_custom_routines " : "") + (RefuseMismatchedConnections ? "" : "--disable_refuse_mismatched_connections ");
 #if DEBUG_CUSTOMROUTINETEST
                 parms += "--calling_exe_path \"" + AppContext.BaseDirectory.TrimEnd(['/', '\\']) + "\" ";
 #endif
                 parms += (OptionalModIDs != null && OptionalModIDs.Count > 0) ? ("--optional_mod_ids " + string.Join(' ', OptionalModIDs) + " ") : string.Empty;
                 parms += "-v ";
+                if (GameID == "AstroEA") parms += "--ea ";
 
 
                 process = new Process();
@@ -1485,7 +1498,7 @@ namespace AstroModLoader
         {
             try
             {
-                return Directory.GetDirectories(Path.Combine(GamePath, "Astro", "Binaries"))[0];
+                return Directory.GetDirectories(Path.Combine(GamePath, GameID, "Binaries"))[0];
             }
             catch
             {

@@ -44,6 +44,10 @@ namespace ModIntegratorCMD
         [Option("disable_refuse_mismatched_connections", Required = false, Default = false, HelpText = "Whether or not to disable refusing mismatched connections.")]
         public bool DisableRefuseMismatchedConnections { get; set; }
 
+        [Option("ea", Required = false, Default = false, HelpText = "Whether or not to target the early access version of the game (AstroEA).")]
+        public bool EarlyAccess { get; set; }
+
+
         [Option("pak_to_named_pipe", Required = false, Default = null, HelpText = "If specified, outputs written files to the specified named pipe instead of to disk. Used internally by AstroModLoader Classic. See source code for format.")]
         public string PakToNamedPipe { get; set; }
 
@@ -141,6 +145,7 @@ namespace ModIntegratorCMD
             bool printHelp = false;
             bool printVersion = false;
             bool protonFlag = false;
+            bool earlyAccessFlag = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i].Length > 0 && args[i][0] == '-')
@@ -158,6 +163,10 @@ namespace ModIntegratorCMD
                 if (args[i] == "-p" || args[i] == "--proton")
                 {
                     protonFlag = true;
+                }
+                if (args[i] == "--ea")
+                {
+                    earlyAccessFlag = true;
                 }
             }
             // set protonFlag = true if on Linux and no arguments specified
@@ -203,16 +212,24 @@ namespace ModIntegratorCMD
 
                 if (!string.IsNullOrEmpty(basePath))
                 {
-                    defaultI = Path.Join(basePath, "compatdata", gameID, "pfx", "drive_c", "users", "steamuser", "AppData", "Local", "Astro");
-                    if (Path.Exists(defaultI))
+                    if (earlyAccessFlag)
                     {
-                        defaultI = Path.Join(defaultI, "Saved");
-                        Directory.CreateDirectory(defaultI);
-                        defaultI = Path.Join(defaultI, "Paks");
-                        Directory.CreateDirectory(defaultI);
+                        defaultI = Path.Join(basePath, "common", "ASTRONEER", "AstroEA", "AstroEA", "Saved", "Paks");
+                        defaultG = Path.Join(basePath, "common", "ASTRONEER", "AstroEA", "AstroEA", "Content", "Paks");
                     }
+                    else
+                    {
+                        defaultI = Path.Join(basePath, "compatdata", gameID, "pfx", "drive_c", "users", "steamuser", "AppData", "Local", "Astro");
+                        if (Path.Exists(defaultI))
+                        {
+                            defaultI = Path.Join(defaultI, "Saved");
+                            Directory.CreateDirectory(defaultI);
+                            defaultI = Path.Join(defaultI, "Paks");
+                            Directory.CreateDirectory(defaultI);
+                        }
 
-                    defaultG = Path.Join(basePath, "common", "ASTRONEER", "Astro", "Content", "Paks");
+                        defaultG = Path.Join(basePath, "common", "ASTRONEER", "Astro", "Content", "Paks");
+                    }
                 }
 
                 if (!string.IsNullOrEmpty(defaultI) && !string.IsNullOrEmpty(defaultG) && Path.Exists(defaultI) && Path.Exists(defaultG))
@@ -227,13 +244,14 @@ namespace ModIntegratorCMD
                         Exit(0);
                     }
 
-                    string[] newArgs = new string[args.Length + 5];
+                    string[] newArgs = new string[args.Length + (earlyAccessFlag ? 6 : 5)];
                     newArgs[0] = "-v";
                     newArgs[1] = "-i";
                     newArgs[2] = defaultI;
                     newArgs[3] = "-g";
                     newArgs[4] = defaultG;
-                    Array.Copy(args, 0, newArgs, 5, args.Length);
+                    if (earlyAccessFlag) newArgs[5] = "--ea";
+                    Array.Copy(args, 0, newArgs, (earlyAccessFlag ? 6 : 5), args.Length);
 
                     args = newArgs;
                     argWithHyphenExists = true;
@@ -318,7 +336,7 @@ namespace ModIntegratorCMD
                     stopWatch.Start();
                     for (int i = 0; i < numBenchmarkTrials; i++)
                     {
-                        ModIntegrator us = new ModIntegrator()
+                        ModIntegrator us = new ModIntegrator(o.EarlyAccess)
                         {
                             RefuseMismatchedConnections = !o.DisableRefuseMismatchedConnections,
                             EnableCustomRoutines = o.EnableCustomRoutines,
@@ -382,7 +400,7 @@ namespace ModIntegratorCMD
 
                 stopWatch.Start();
 
-                ModIntegrator us = new ModIntegrator()
+                ModIntegrator us = new ModIntegrator(false)
                 {
                     RefuseMismatchedConnections = true,
                     EnableCustomRoutines = enableCustomRoutines,

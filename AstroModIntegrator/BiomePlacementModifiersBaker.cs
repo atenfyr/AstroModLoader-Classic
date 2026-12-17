@@ -47,10 +47,17 @@ namespace AstroModIntegrator
 
     public class BiomePlacementModifiersBaker
     {
+        private ModIntegrator ParentIntegrator;
+
+        public BiomePlacementModifiersBaker(ModIntegrator parentIntegrator)
+        {
+            ParentIntegrator = parentIntegrator;
+        }
+
         public UAsset Bake(List<PlacementModifier> modifiers, string[] newTrailheads, byte[] mapData, EngineVersion engVer, out AssetBinaryReader reader)
         {
             UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
+            y.UseSeparateBulkDataFiles = !ParentIntegrator.EarlyAccess;
             y.CustomSerializationFlags = CustomSerializationFlags.SkipParsingBytecode | CustomSerializationFlags.SkipPreloadDependencyLoading | CustomSerializationFlags.SkipParsingExports;
             reader = new AssetBinaryReader(new MemoryStream(mapData), y);
             y.Read(reader);
@@ -61,7 +68,7 @@ namespace AstroModIntegrator
             // also do mission trailheads here
 
             // Missions
-            if (newTrailheads.Length > 0)
+            if (!ParentIntegrator.EarlyAccess && newTrailheads.Length > 0)
             {
                 for (int cat = 0; cat < y.Exports.Count; cat++)
                 {
@@ -82,7 +89,7 @@ namespace AstroModIntegrator
                                 string realName = newTrailheads[j];
                                 string softClassName = Path.GetFileNameWithoutExtension(realName);
 
-                                Import newLink = new Import("/Script/Astro", "AstroMissionDataAsset", y.AddImport(new Import("/Script/CoreUObject", "Package", FPackageIndex.FromRawIndex(0), realName, false, y)), softClassName, false, y);
+                                Import newLink = new Import("/Script/" + ParentIntegrator.GameID, "AstroMissionDataAsset", y.AddImport(new Import("/Script/CoreUObject", "Package", FPackageIndex.FromRawIndex(0), realName, false, y)), softClassName, false, y);
                                 FPackageIndex bigNewLink = y.AddImport(newLink);
 
                                 usArrData[oldLen + j] = new ObjectPropertyData(arrDat.Name)
@@ -99,6 +106,9 @@ namespace AstroModIntegrator
             }
 
             // biome placement modifiers
+
+            // if EA, don't do BPM
+            if (ParentIntegrator.EarlyAccess) return y;
 
             Dictionary<string, NormalExport> voxelVolumeExports = new Dictionary<string, NormalExport>();
             for (int i = 0; i < y.Exports.Count; i++)

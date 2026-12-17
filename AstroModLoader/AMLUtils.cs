@@ -183,7 +183,7 @@ namespace AstroModLoader
 
         public static string FixGamePath(string gamePath)
         {
-            if (Path.GetFileName(gamePath) == "Astro") gamePath = Path.Combine(gamePath, "..");
+            if (Path.GetFileName(gamePath) == "Astro" || Path.GetFileName(gamePath) == "AstroEA") gamePath = Path.Combine(gamePath, "..");
 
             gamePath = Path.GetFullPath(gamePath);
             if (!Directory.Exists(gamePath)) return null;

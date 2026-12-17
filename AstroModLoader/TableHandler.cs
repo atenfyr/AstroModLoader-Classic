@@ -265,7 +265,7 @@ namespace AstroModLoader
             }
 
             int? currentRowCount = GridView.Rows?.Count;
-            if (currentRowCount != null && currentRowCount > 0 && currentRowCount == LastNumMods)
+            if (currentRowCount != null && currentRowCount > 0 && currentRowCount == LastNumMods && LastScrollPos >= 0)
             {
                 GridView.FirstDisplayedScrollingRowIndex = LastScrollPos;
             }

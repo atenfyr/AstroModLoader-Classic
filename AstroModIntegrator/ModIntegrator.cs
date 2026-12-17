@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using UAssetAPI;
+using UAssetAPI.PropertyTypes.Structs;
 using UAssetAPI.UnrealTypes;
 
 namespace AstroModIntegrator
@@ -82,6 +83,21 @@ namespace AstroModIntegrator
             if (!Enabled) throw new InvalidOperationException("API is disabled because of thread timeout");
             return Integrator.LogToDisk(text, prefixWithMod);
         }
+        public Version GetGameVersion()
+        {
+            if (!Enabled) throw new InvalidOperationException("API is disabled because of thread timeout");
+            return Integrator.DetectedAstroBuild;
+        }
+        public bool GetEarlyAccess()
+        {
+            if (!Enabled) throw new InvalidOperationException("API is disabled because of thread timeout");
+            return Integrator.EarlyAccess;
+        }
+        public Version GetIntegratorVersion()
+        {
+            if (!Enabled) throw new InvalidOperationException("API is disabled because of thread timeout");
+            return IntegratorUtils.CurrentVersion;
+        }
         public bool ShouldExitNow()
         {
             return bShouldExitNow;
@@ -108,6 +124,7 @@ namespace AstroModIntegrator
         public string LogPath = null; // path to write logs to
         public string PakToNamedPipe = null;
         public string CallingExePath = null; // for debugging
+        public bool EarlyAccess = false;
         public bool IsModIntegratorCMD = false;
         // End Settings //
 
@@ -120,6 +137,12 @@ namespace AstroModIntegrator
             "Astro/Content/Maps/Staging_T2_PackedPlanets_Switch.umap",
             "Astro/Content/U32_Expansion/U32_Expansion.umap" // DLC map
         ];
+
+        private static string[] DefaultMapPathsEA = [
+            "AstroEA/Content/Maps/Staging.umap"
+        ];
+
+        public string GameID => IntegratorUtils.GetGameID(EarlyAccess);
 
         private Dictionary<string, byte[]> CreatedPakData;
         private volatile Dictionary<string, byte[]> CreatedPakDataTemp;
@@ -200,19 +223,37 @@ namespace AstroModIntegrator
         // api methods
         public UAsset FindFile(string target)
         {
-            if (target.StartsWith("/Game/")) target = IntegratorUtils.ConvertGamePathToAbsolutePath(target, ".uasset");
-            byte[] data1 = FindFile(target, pakExtractorForCustomRoutines, out EngineVersion engVer);
-            byte[] data2 = FindFile(Path.ChangeExtension(target, ".uexp"), pakExtractorForCustomRoutines, out EngineVersion _) ?? Array.Empty<byte>();
+            if (target.StartsWith("/Game/")) target = IntegratorUtils.ConvertGamePathToAbsolutePath(target, this.GameID, ".uasset");
 
-            if (data1 == null || data2 == null || data1.Length == 0 || data2.Length == 0) return null;
+            if (EarlyAccess)
+            {
+                byte[] data1 = FindFile(target, pakExtractorForCustomRoutines, out EngineVersion engVer);
 
-            UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
-            y.CustomSerializationFlags = CustomSerializationFlags.SkipPreloadDependencyLoading;
-            var reader = new AssetBinaryReader(new MemoryStream(IntegratorUtils.Concatenate(data1, data2)), y);
-            y.Read(reader);
+                if (data1 == null || data1.Length == 0) return null;
 
-            return y;
+                UAsset y = new UAsset(engVer);
+                y.UseSeparateBulkDataFiles = false;
+                y.CustomSerializationFlags = CustomSerializationFlags.SkipPreloadDependencyLoading;
+                var reader = new AssetBinaryReader(new MemoryStream(data1), y);
+                y.Read(reader);
+
+                return y;
+            }
+
+            {
+                byte[] data1 = FindFile(target, pakExtractorForCustomRoutines, out EngineVersion engVer);
+                byte[] data2 = FindFile(Path.ChangeExtension(target, ".uexp"), pakExtractorForCustomRoutines, out EngineVersion _) ?? Array.Empty<byte>();
+
+                if (data1 == null || data2 == null || data1.Length == 0 || data2.Length == 0) return null;
+
+                UAsset y = new UAsset(engVer);
+                y.UseSeparateBulkDataFiles = true;
+                y.CustomSerializationFlags = CustomSerializationFlags.SkipPreloadDependencyLoading;
+                var reader = new AssetBinaryReader(new MemoryStream(IntegratorUtils.Concatenate(data1, data2)), y);
+                y.Read(reader);
+
+                return y;
+            }
         }
 
         public byte[] FindFileRaw(string target, out EngineVersion engVer)
@@ -227,7 +268,7 @@ namespace AstroModIntegrator
 
         public void AddFile(string outPath, UAsset outAsset)
         {
-            if (outPath.StartsWith("/Game/")) outPath = IntegratorUtils.ConvertGamePathToAbsolutePath(outPath, ".uasset");
+            if (outPath.StartsWith("/Game/")) outPath = IntegratorUtils.ConvertGamePathToAbsolutePath(outPath, this.GameID, ".uasset");
             FName.FromString(outAsset, "AMLC CR: " + (GetCurrentMod()?.ModID ?? "Unknown")); // add watermark to name map for easily tracing what mods modify what files
             IntegratorUtils.SplitExportFiles(outAsset, outPath, CreatedPakDataTemp);
         }
@@ -286,7 +327,7 @@ namespace AstroModIntegrator
             // else, try steam
             if (savePath == null || !File.Exists(savePath))
             {
-                string saveDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Astro", "Saved", "SaveGames");
+                string saveDir = EarlyAccess ? Path.Combine(allInstallPath, "..", "..", "Saved", "SaveGames") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Astro", "Saved", "SaveGames");
                 if ((saveDir == null || !Directory.Exists(saveDir)) && allPakPaths != null)
                 {
                     // try backtracking from Paks directory
@@ -458,7 +499,7 @@ namespace AstroModIntegrator
 
         internal byte[] FindFile(string target, PakExtractor ourExtractor, out EngineVersion engVer)
         {
-            engVer = IntegratorUtils.MainEngineVersion;
+            engVer = EarlyAccess ? IntegratorUtils.MainEngineVersionEA : IntegratorUtils.MainEngineVersion;
             if (CreatedPakData.ContainsKey(target)) return CreatedPakData[target];
             return SearchInAllPaksForPath(target, ourExtractor, false, out engVer);
         }
@@ -499,24 +540,9 @@ namespace AstroModIntegrator
             }
         }
 
-        internal EngineVersion GetEngineVersionFromMod(Metadata metadataForEngVer)
-        {
-            EngineVersion engVer = IntegratorUtils.MainEngineVersion;
-            if (metadataForEngVer != null)
-            {
-                engVer = IntegratorUtils.GetEngineVersionFromAstroBuild(metadataForEngVer.GameBuild);
-                if (metadataForEngVer.Download?.URL != null && metadataForEngVer.Download.URL.Contains("atenfyr.com/ams-archive"))
-                {
-                    // if from the ams-archive, set to 4.23
-                    engVer = EngineVersion.VER_UE4_23;
-                }
-            }
-            return engVer;
-        }
-
         internal byte[] SearchInAllPaksForPath(string searchingPath, PakExtractor fullExtractor, bool checkMainPakFirst, out EngineVersion engVer)
         {
-            engVer = IntegratorUtils.MainEngineVersion;
+            engVer = EarlyAccess ? IntegratorUtils.MainEngineVersionEA : IntegratorUtils.MainEngineVersion;
             if (checkMainPakFirst && fullExtractor.HasPath(searchingPath)) return fullExtractor.ReadRaw(searchingPath);
             if (SearchLookup.ContainsKey(searchingPath))
             {
@@ -529,7 +555,6 @@ namespace AstroModIntegrator
                             PakExtractor modPakExtractor = new PakExtractor(f);
                             if (modPakExtractor.HasPath(searchingPath))
                             {
-                                engVer = GetEngineVersionFromMod(modPakExtractor.ReadMetadata());
                                 return modPakExtractor.ReadRaw(searchingPath);
                             }
                         }
@@ -545,107 +570,6 @@ namespace AstroModIntegrator
             if (!checkMainPakFirst && fullExtractor.HasPath(searchingPath)) return fullExtractor.ReadRaw(searchingPath);
             return null;
         }
-
-        /*internal bool AttemptCompatibilityMode(string pakPath, EngineVersion beforeVersion)
-        {
-            Dictionary<string, byte[]> outDat = new Dictionary<string, byte[]>();
-            string mountPoint = null;
-            using (FileStream f = new FileStream(pakPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            {
-                PakExtractor us = null;
-                try
-                {
-                    us = new PakExtractor(f);
-                }
-                catch
-                {
-                    return false;
-                }
-
-                mountPoint = us.MountPoint;
-
-                if (us.HasPath(".compatmode")) return true; // already converted
-
-                IReadOnlyList<string> pathsInPak = us.GetAllPaths();
-                foreach (string pathInPak in pathsInPak)
-                {
-                    byte[] dataInPathInPak = us.ReadRaw(pathInPak);
-
-                    if (!pathInPak.EndsWith(".uasset") && !pathInPak.EndsWith(".uexp"))
-                    {
-                        outDat[pathInPak] = dataInPathInPak;
-                        continue;
-                    }
-
-                    if (!pathInPak.EndsWith(".uasset")) continue;
-                    byte[] uexpVersion = us.ReadRaw(Path.ChangeExtension(pathInPak, ".uexp"));
-
-                    try
-                    {
-                        UAsset beforeAsset = new UAsset(beforeVersion);
-                        beforeAsset.UseSeparateBulkDataFiles = true;
-                        beforeAsset.CustomSerializationFlags = CustomSerializationFlags.SkipParsingBytecode | CustomSerializationFlags.SkipPreloadDependencyLoading;
-                        beforeAsset.Read(new AssetBinaryReader(new MemoryStream(IntegratorUtils.Concatenate(dataInPathInPak, uexpVersion)), beforeAsset));
-
-                        beforeAsset.IsUnversioned = false;
-                        foreach (var cVer in beforeAsset.CustomVersionContainer) cVer.IsSerialized = true;
-
-                        IntegratorUtils.SplitExportFiles(beforeAsset, pathInPak, outDat);
-                    }
-                    catch
-                    {
-                        outDat[pathInPak] = dataInPathInPak;
-                        continue;
-                    }
-                }
-            }
-
-            outDat[".compatmode"] = Encoding.UTF8.GetBytes("This flag is used by AstroModLoader-Classic to avoid re-executing compatibility mode on a mod. Do not delete!");
-
-            byte[] pakData = PakBaker.Bake(outDat, mountPoint);
-            using (FileStream f = new FileStream(pakPath, FileMode.Create, FileAccess.Write))
-            {
-                f.Write(pakData, 0, pakData.Length);
-            }
-
-            return true;
-        }
-
-        internal void AttemptCompatibilityModeOnAll(string paksPath)
-        {
-            string[] files = Directory.GetFiles(paksPath, "*_P.pak", SearchOption.TopDirectoryOnly);
-
-            foreach (string file in files)
-            {
-                try
-                {
-                    EngineVersion curVer = IntegratorUtils.MainEngineVersion;
-                    using (FileStream f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                    {
-                        Metadata us = null;
-                        try
-                        {
-                            us = new PakExtractor(f).ReadMetadata();
-                        }
-                        catch
-                        {
-                            continue;
-                        }
-
-                        curVer = GetEngineVersionFromMod(us);
-                    }
-
-                    if (curVer < IntegratorUtils.MainEngineVersion)
-                    {
-                        AttemptCompatibilityMode(file, curVer);
-                    }
-                }
-                catch
-                {
-                    continue;
-                }
-            }
-        }*/
 
         public static IList<Metadata> GetAllModsWithCustomRoutines(string[] paksPaths)
         {
@@ -677,8 +601,8 @@ namespace AstroModIntegrator
                         PakExtractor newPakExtractor = new PakExtractor(f);
                         Metadata us = newPakExtractor.ReadMetadata();
 
-                        string dllPath = us.IntegratorEntries.PathToCustomRoutineDLL ?? "AMLCustomRoutines.dll";
-                        if (newPakExtractor.HasPath(dllPath))
+                        string dllPath = us?.IntegratorEntries.PathToCustomRoutineDLL ?? "AMLCustomRoutines.dll";
+                        if (dllPath != null && newPakExtractor.HasPath(dllPath))
                         {
                             outputData.Add(us);
                         }
@@ -807,6 +731,7 @@ namespace AstroModIntegrator
             LogToDiskNoPrefix("Verbose: " + Verbose);
             LogToDiskNoPrefix("LogPath: " + LogPath ?? "null");
             LogToDiskNoPrefix("EnableGlobalSandbox: " + EnableGlobalSandbox);
+            LogToDiskNoPrefix("EarlyAccess: " + EarlyAccess);
             LogToDiskNoPrefix(string.Empty);
 
             foreach (string paksPath in paksPaths)
@@ -833,7 +758,7 @@ namespace AstroModIntegrator
 
             string[] realPakPaths = Directory.GetFiles(installPath, "*.pak", SearchOption.TopDirectoryOnly);
             if (realPakPaths.Length == 0) throw new FileNotFoundException("Failed to locate any game installation pak files");
-            string realPakPath = Directory.GetFiles(installPath, "pakchunk0-*.pak", SearchOption.TopDirectoryOnly)[0];
+            string realPakPath = EarlyAccess ? Directory.GetFiles(installPath, "*-WindowsNoEditor.pak", SearchOption.TopDirectoryOnly)[0] : Directory.GetFiles(installPath, "pakchunk0-*.pak", SearchOption.TopDirectoryOnly)[0];
 
             LogToDiskNoPrefix("Found game installation pak: " + realPakPath);
 
@@ -846,7 +771,7 @@ namespace AstroModIntegrator
             List<string> newTrailheads = new List<string>();
             List<PlacementModifier> biomePlacementModifiers = new List<PlacementModifier>();
             allMods = new List<Metadata>();
-            List<string> allPersistentActorMaps = DefaultMapPaths.ToList();
+            List<string> allPersistentActorMaps = EarlyAccess ? DefaultMapPathsEA.ToList() : DefaultMapPaths.ToList();
             List<Assembly> customRoutineAssemblies = new List<Assembly>();
             Dictionary<Guid, byte[]> assemblyBytesForDebugging = new Dictionary<Guid, byte[]>();
             customRoutineAssemblyToMetadata = new Dictionary<Guid, Metadata>();
@@ -865,8 +790,8 @@ namespace AstroModIntegrator
                         us = newPakExtractor.ReadMetadata();
 
                         // add assembly if exists
-                        string dllPath = us.IntegratorEntries.PathToCustomRoutineDLL ?? "AMLCustomRoutines.dll";
-                        if (EnableCustomRoutines && newPakExtractor.HasPath(dllPath))
+                        string dllPath = us?.IntegratorEntries.PathToCustomRoutineDLL ?? "AMLCustomRoutines.dll";
+                        if (EnableCustomRoutines && dllPath != null && newPakExtractor.HasPath(dllPath))
                         {
                             byte[] assemblyData = newPakExtractor.ReadRaw(dllPath);
                             if (assemblyData != null && assemblyData.Length > 0)
@@ -919,28 +844,31 @@ namespace AstroModIntegrator
                     Dictionary<string, Dictionary<string, List<string>>> theseItems = us.IntegratorEntries.ItemListEntries;
                     if (theseItems != null)
                     {
-                        // we duplicate /Game/Items/ItemTypes/MasterItemList entries into /Game/Items/ItemTypes/BaseGameInitialKnownItemList, if the latter list is not specified
-                        // this provides backwards compatibility for older mods
-                        // this can just be suppressed by specifying an entry for /Game/Items/ItemTypes/BaseGameInitialKnownItemList in metadata
-                        if (theseItems.ContainsKey("/Game/Items/ItemTypes/MasterItemList") && !theseItems.ContainsKey("/Game/Items/ItemTypes/BaseGameInitialKnownItemList"))
+                        if (!EarlyAccess)
                         {
-                            theseItems["/Game/Items/ItemTypes/BaseGameInitialKnownItemList"] = theseItems["/Game/Items/ItemTypes/MasterItemList"];
-                        }
-                        if (theseItems.ContainsKey("/Game/Items/ItemTypes/MasterItemList") && !theseItems.ContainsKey("/Game/U32_Expansion/Items/GW_InitialKnownItemList"))
-                        {
-                            theseItems["/Game/U32_Expansion/Items/GW_InitialKnownItemList"] = theseItems["/Game/Items/ItemTypes/MasterItemList"];
-                        }
-                        if (theseItems.ContainsKey("/Game/Items/ItemLists/BackpackPrinterItemList") && !theseItems.ContainsKey("/Game/Items/ItemLists/BackpackPrinterItemList_GW"))
-                        {
-                            theseItems["/Game/Items/ItemLists/BackpackPrinterItemList_GW"] = theseItems["/Game/Items/ItemLists/BackpackPrinterItemList"];
-                        }
-                        if (theseItems.ContainsKey("/Game/Items/ItemLists/T1PrinterItemList") && !theseItems.ContainsKey("/Game/Items/ItemLists/T1PrinterItemList_GW"))
-                        {
-                            theseItems["/Game/Items/ItemLists/T1PrinterItemList_GW"] = theseItems["/Game/Items/ItemLists/T1PrinterItemList"];
-                        }
-                        if (theseItems.ContainsKey("/Game/Items/ItemLists/T2PrinterItemList") && !theseItems.ContainsKey("/Game/Items/ItemLists/T2PrinterItemList_GW"))
-                        {
-                            theseItems["/Game/Items/ItemLists/T2PrinterItemList_GW"] = theseItems["/Game/Items/ItemLists/T2PrinterItemList"];
+                            // we duplicate /Game/Items/ItemTypes/MasterItemList entries into /Game/Items/ItemTypes/BaseGameInitialKnownItemList, if the latter list is not specified
+                            // this provides backwards compatibility for older mods
+                            // this can just be suppressed by specifying an entry for /Game/Items/ItemTypes/BaseGameInitialKnownItemList in metadata
+                            if (theseItems.ContainsKey("/Game/Items/ItemTypes/MasterItemList") && !theseItems.ContainsKey("/Game/Items/ItemTypes/BaseGameInitialKnownItemList"))
+                            {
+                                theseItems["/Game/Items/ItemTypes/BaseGameInitialKnownItemList"] = theseItems["/Game/Items/ItemTypes/MasterItemList"];
+                            }
+                            if (theseItems.ContainsKey("/Game/Items/ItemTypes/MasterItemList") && !theseItems.ContainsKey("/Game/U32_Expansion/Items/GW_InitialKnownItemList"))
+                            {
+                                theseItems["/Game/U32_Expansion/Items/GW_InitialKnownItemList"] = theseItems["/Game/Items/ItemTypes/MasterItemList"];
+                            }
+                            if (theseItems.ContainsKey("/Game/Items/ItemLists/BackpackPrinterItemList") && !theseItems.ContainsKey("/Game/Items/ItemLists/BackpackPrinterItemList_GW"))
+                            {
+                                theseItems["/Game/Items/ItemLists/BackpackPrinterItemList_GW"] = theseItems["/Game/Items/ItemLists/BackpackPrinterItemList"];
+                            }
+                            if (theseItems.ContainsKey("/Game/Items/ItemLists/T1PrinterItemList") && !theseItems.ContainsKey("/Game/Items/ItemLists/T1PrinterItemList_GW"))
+                            {
+                                theseItems["/Game/Items/ItemLists/T1PrinterItemList_GW"] = theseItems["/Game/Items/ItemLists/T1PrinterItemList"];
+                            }
+                            if (theseItems.ContainsKey("/Game/Items/ItemLists/T2PrinterItemList") && !theseItems.ContainsKey("/Game/Items/ItemLists/T2PrinterItemList_GW"))
+                            {
+                                theseItems["/Game/Items/ItemLists/T2PrinterItemList_GW"] = theseItems["/Game/Items/ItemLists/T2PrinterItemList"];
+                            }
                         }
 
                         // parse as normal
@@ -996,7 +924,7 @@ namespace AstroModIntegrator
             // correct any package names in allPersistentActorsMap
             for (int i = 0; i < allPersistentActorMaps.Count; i++)
             {
-                string corrected = IntegratorUtils.ConvertGamePathToAbsolutePath(allPersistentActorMaps[i], ".umap");
+                string corrected = IntegratorUtils.ConvertGamePathToAbsolutePath(allPersistentActorMaps[i], this.GameID, ".umap");
                 if (!string.IsNullOrEmpty(corrected)) allPersistentActorMaps[i] = corrected;
             }
             // remove duplicates
@@ -1014,22 +942,22 @@ namespace AstroModIntegrator
                 // Apply static files
                 CreatedPakData = StarterPakData.ToDictionary(entry => entry.Key, entry => (byte[])entry.Value.Clone());
 
-                // attach ServerModComponent to PlayControllerInstance
-                if (!newComponents.ContainsKey("/Game/Globals/PlayControllerInstance")) newComponents.Add("/Game/Globals/PlayControllerInstance", new List<string>());
-                newComponents["/Game/Globals/PlayControllerInstance"].Add("/Game/Integrator/ServerModComponent");
-
-                // add NotificationActor to default maps
-                /*foreach (string map in DefaultMapPaths)
+                if (EarlyAccess)
                 {
-                    if (!newPersistentActors.ContainsKey(map)) newPersistentActors[map] = new List<string>();
-                    newPersistentActors[map].Add("/Game/Integrator/NotificationActor");
-                }*/
+                    // nothing yet
+                }
+                else
+                {
+                    // attach ServerModComponent to PlayControllerInstance
+                    if (!newComponents.ContainsKey("/Game/Globals/PlayControllerInstance")) newComponents.Add("/Game/Globals/PlayControllerInstance", new List<string>());
+                    newComponents["/Game/Globals/PlayControllerInstance"].Add("/Game/Integrator/ServerModComponent");
 
-                // Generate mods data table
-                var dtb = new DataTableBaker(this);
-                IntegratorUtils.SplitExportFiles(dtb.Bake(allMods.ToArray(), OptionalModIDs, IntegratorUtils.Concatenate(CreatedPakData["Astro/Content/Integrator/ListOfMods.uasset"], CreatedPakData["Astro/Content/Integrator/ListOfMods.uexp"]), IntegratorUtils.MainEngineVersion), "Astro/Content/Integrator/ListOfMods.uasset", CreatedPakData);
-                IntegratorUtils.SplitExportFiles(dtb.Bake2(IntegratorUtils.Concatenate(CreatedPakData["Astro/Content/Integrator/IntegratorStatics_BP.uasset"], CreatedPakData["Astro/Content/Integrator/IntegratorStatics_BP.uexp"]), IntegratorUtils.MainEngineVersion), "Astro/Content/Integrator/IntegratorStatics_BP.uasset", CreatedPakData);
-                IntegratorUtils.SplitExportFiles(dtb.Bake3(IntegratorUtils.Concatenate(CreatedPakData["Astro/Content/Integrator/IntegratorStatics.uasset"], CreatedPakData["Astro/Content/Integrator/IntegratorStatics.uexp"]), IntegratorUtils.MainEngineVersion), "Astro/Content/Integrator/IntegratorStatics.uasset", CreatedPakData);
+                    // Generate mods data table
+                    var dtb = new DataTableBaker(this);
+                    IntegratorUtils.SplitExportFiles(dtb.Bake(allMods.ToArray(), OptionalModIDs, IntegratorUtils.Concatenate(CreatedPakData["Astro/Content/Integrator/ListOfMods.uasset"], CreatedPakData["Astro/Content/Integrator/ListOfMods.uexp"]), IntegratorUtils.MainEngineVersion), "Astro/Content/Integrator/ListOfMods.uasset", CreatedPakData);
+                    IntegratorUtils.SplitExportFiles(dtb.Bake2(IntegratorUtils.Concatenate(CreatedPakData["Astro/Content/Integrator/IntegratorStatics_BP.uasset"], CreatedPakData["Astro/Content/Integrator/IntegratorStatics_BP.uexp"]), IntegratorUtils.MainEngineVersion), "Astro/Content/Integrator/IntegratorStatics_BP.uasset", CreatedPakData);
+                    IntegratorUtils.SplitExportFiles(dtb.Bake3(IntegratorUtils.Concatenate(CreatedPakData["Astro/Content/Integrator/IntegratorStatics.uasset"], CreatedPakData["Astro/Content/Integrator/IntegratorStatics.uexp"]), IntegratorUtils.MainEngineVersion), "Astro/Content/Integrator/IntegratorStatics.uasset", CreatedPakData);
+                }
             }
 
             using (FileStream f = new FileStream(realPakPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
@@ -1045,7 +973,7 @@ namespace AstroModIntegrator
                 if (ourExtractor != null)
                 {
                     // See if we can find the current version in this pak
-                    byte[] defaultGameIni = ourExtractor.ReadRaw("Astro/Config/DefaultGame.ini");
+                    byte[] defaultGameIni = ourExtractor.ReadRaw(GameID + "/Config/DefaultGame.ini");
                     if (defaultGameIni != null && defaultGameIni.Length > 0)
                     {
                         string iniIndicatedVersionStr = IniParser.FindLine(Encoding.UTF8.GetString(defaultGameIni), "/Script/EngineSettings.GeneralProjectSettings", "ProjectVersion");
@@ -1053,32 +981,15 @@ namespace AstroModIntegrator
                     }
                     LogToDiskNoPrefix("Detected game version: " + (DetectedAstroBuild?.ToString() ?? "unknown"));
 
-                    var actorBaker = new ActorBaker();
-                    var itemListBaker = new ItemListBaker();
-                    var bpmBaker = new BiomePlacementModifiersBaker();
+                    var actorBaker = new ActorBaker(this);
+                    var itemListBaker = new ItemListBaker(this);
+                    var bpmBaker = new BiomePlacementModifiersBaker(this);
                     var levelBaker = new LevelBaker(ourExtractor, this);
-
-                    // add version to GUI
-                    // now deprecated, replaced by CR_IntegratorTabButton
-                    /*
-                    var gmdoBaker = new GameMenuDisplayOptionsBaker(this);
-                    string gmdoPath = "Astro/Content/UI/PauseMenu/SubMenus/GameMenuOptionsSubmenu.uasset";
-                    byte[] gmdoData1 = FindFile(gmdoPath, ourExtractor, out EngineVersion gmdoEngVer);
-                    byte[] gmdoData2 = FindFile(Path.ChangeExtension(gmdoPath, ".uexp"), ourExtractor, out EngineVersion _) ?? Array.Empty<byte>();
-                    if (gmdoData1 != null && gmdoData1.Length != 0)
-                    {
-                        IntegratorUtils.SplitExportFiles(gmdoBaker.Bake(IntegratorUtils.Concatenate(gmdoData1, gmdoData2), gmdoEngVer), gmdoPath, CreatedPakData);
-                        LogToDiskNoPrefix("Baked GameMenuOptionsSubmenu");
-                    }
-                    else
-                    {
-                        LogToDiskNoPrefix("Failed to bake GameMenuOptionsSubmenu");
-                    }*/
 
                     // Patch levels for biome placement modifiers and missions, as well as persistent actors if we can just do that here to avoid reading twice
                     if (biomePlacementModifiers.Count > 0 || newTrailheads.Count > 0)
                     {
-                        foreach (string path in DefaultMapPaths)
+                        foreach (string path in EarlyAccess ? DefaultMapPathsEA : DefaultMapPaths)
                         {
                             byte[] mapPathData1 = FindFile(path, ourExtractor, out EngineVersion engVer);
                             byte[] mapPathData2 = FindFile(Path.ChangeExtension(path, ".uexp"), ourExtractor, out EngineVersion _) ?? Array.Empty<byte>();
@@ -1123,7 +1034,7 @@ namespace AstroModIntegrator
                     // Add components
                     foreach (KeyValuePair<string, List<string>> entry in newComponents)
                     {
-                        string establishedPath = entry.Key.ConvertGamePathToAbsolutePath();
+                        string establishedPath = entry.Key.ConvertGamePathToAbsolutePath(this.GameID);
 
                         byte[] actorData1 = FindFile(establishedPath, ourExtractor, out EngineVersion engVer);
                         byte[] actorData2 = FindFile(Path.ChangeExtension(establishedPath, ".uexp"), ourExtractor, out EngineVersion _) ?? Array.Empty<byte>();
@@ -1146,7 +1057,7 @@ namespace AstroModIntegrator
                     // Add new item entries
                     foreach (KeyValuePair<string, Dictionary<string, List<string>>> entry in newItems)
                     {
-                        string establishedPath = entry.Key.ConvertGamePathToAbsolutePath();
+                        string establishedPath = entry.Key.ConvertGamePathToAbsolutePath(this.GameID);
 
                         byte[] actorData1 = FindFile(establishedPath, ourExtractor, out EngineVersion engVer);
                         byte[] actorData2 = FindFile(Path.ChangeExtension(establishedPath, ".uexp"), ourExtractor, out EngineVersion _) ?? Array.Empty<byte>();
@@ -1592,16 +1503,27 @@ namespace AstroModIntegrator
         }
 
         private Dictionary<string, byte[]> StarterPakData = new Dictionary<string, byte[]>();
-        public ModIntegrator()
+        public ModIntegrator(bool earlyAccess = false)
         {
+            EarlyAccess = earlyAccess;
             OptionalModIDs = new List<string>();
 
             // Include static assets
             StarterPakData.Clear();
-            PakExtractor staticAssetsExtractor = new PakExtractor(new MemoryStream(Properties.Resources.IntegratorStaticAssets));
-            foreach (string entry in staticAssetsExtractor.GetAllPaths())
+            if (EarlyAccess)
             {
-                StarterPakData[entry] = staticAssetsExtractor.ReadRaw(entry);
+                // no integrator static assets right now for EA
+                // just copy over the metadata
+                PakExtractor staticAssetsExtractor = new PakExtractor(new MemoryStream(Properties.Resources.IntegratorStaticAssets));
+                StarterPakData["metadata.json"] = staticAssetsExtractor.ReadRaw("metadata.json");
+            }
+            else
+            {
+                PakExtractor staticAssetsExtractor = new PakExtractor(new MemoryStream(Properties.Resources.IntegratorStaticAssets));
+                foreach (string entry in staticAssetsExtractor.GetAllPaths())
+                {
+                    StarterPakData[entry] = staticAssetsExtractor.ReadRaw(entry);
+                }
             }
         }
     }

@@ -12,6 +12,8 @@ namespace AstroModLoader
         Custom, // The game is installed somewhere, but it isn't auto detected as Steam or Win10
         [EnumMember(Value = "steam")]
         Steam,
+        [EnumMember(Value = "steam_ea")]
+        SteamEA,
         [EnumMember(Value = "win10")]
         Win10,
         [EnumMember(Value = "server")]

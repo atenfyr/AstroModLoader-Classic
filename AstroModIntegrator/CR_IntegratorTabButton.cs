@@ -20,6 +20,8 @@ namespace AstroModIntegrator
         public static readonly string ID_to_ModConfig_Class_Path = "/Game/Integrator/ModConfig/UI/ID_to_ModConfig_Class";
         public override void Execute(ICustomRoutineAPI api)
         {
+            if (api.GetEarlyAccess()) return; // disabled in EA
+
             api.LogToDisk("Starting built-in routine " + RoutineID, false);
 
             string[] targetPaths = ["/Game/Globals/AstroUIStylingDatabase", "/Game/U32_Expansion/AstroGlitchwalkersUIStylingDatabase"];

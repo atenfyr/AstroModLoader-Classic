@@ -9,7 +9,7 @@ namespace AstroModLoader
 {
     public static class UE4SSManager
     {
-        public static bool Install(string binaryDir, string InstallPathLua, Form displayForm = null)
+        public static bool Install(string binaryDir, string InstallPathLua, bool earlyAccess, Form displayForm = null)
         {
             // clean first for good measure
             Uninstall(binaryDir, displayForm);
@@ -39,16 +39,27 @@ namespace AstroModLoader
                 {
                     System.IO.Compression.ZipFile.ExtractToDirectory(ue4ssZipPath, binaryDir, true);
 
-                    // custom GUObjectArray signature no longer necessary on 4.27
-                    //Directory.CreateDirectory(Path.Combine(binaryDir, "UE4SS_Signatures"));
-                    //File.WriteAllText(Path.Combine(binaryDir, "UE4SS_Signatures", "GUObjectArray.lua"), "function Register()\n    return \"8B 05 ?? ?? ?? ?? 3B 05 ?? ?? ?? ?? 75 ?? 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8D 05\"\nend\n\nfunction OnMatchFound(MatchAddress)\n    local JmpInstr = MatchAddress + 24\n    return JmpInstr + DerefToInt32(JmpInstr) + 4\nend");
+                    if (earlyAccess)
+                    {
+                        // custom GUObjectArray signature for early access
+                        Directory.CreateDirectory(Path.Combine(binaryDir, "ue4ss", "UE4SS_Signatures"));
+                        File.WriteAllText(Path.Combine(binaryDir, "ue4ss", "UE4SS_Signatures", "GUObjectArray.lua"), "function Register()\n    return \"45 33 C0 48 8D 0D ?? ?? ?? ?? 48 8B D3 E8 ?? ?? ?? ?? 33 F6 8B C6\"\nend\n\nfunction OnMatchFound(MatchAddress)\n    local LeaInstr = MatchAddress + 0x3\n    local InstrSize = 0x7\n\n    local Offset = DerefToInt32(LeaInstr + 0x3)\n\n    return LeaInstr + InstrSize + Offset\nend");
 
-                    // custom FText signature is also no longer necessary with newer versions of UE4SS
-
-                    string modifiedText = File.ReadAllText(Path.Combine(binaryDir, "ue4ss", "UE4SS-settings.ini")).Replace("[General]", "; AMLC\n+ModsFolderPaths = " + InstallPathLua + "\n\n[General]");
-                    modifiedText = Regex.Replace(modifiedText, "MajorVersion =.+\n", "MajorVersion = 4\n");
-                    modifiedText = Regex.Replace(modifiedText, "MinorVersion =.+\n", "MinorVersion = 27\n"); // have to override UE version, although should be bundled with zip anyways
-                    File.WriteAllText(Path.Combine(binaryDir, "ue4ss", "UE4SS-settings.ini"), modifiedText);
+                        // override UE version
+                        string modifiedText = File.ReadAllText(Path.Combine(binaryDir, "ue4ss", "UE4SS-settings.ini")).Replace("[General]", "; AMLC\n+ModsFolderPaths = " + InstallPathLua + "\n\n[General]");
+                        modifiedText = Regex.Replace(modifiedText, "MajorVersion =.+\n", "MajorVersion = 4\n");
+                        modifiedText = Regex.Replace(modifiedText, "MinorVersion =.+\n", "MinorVersion = 15\n");
+                        modifiedText = Regex.Replace(modifiedText, "DebugBuild =.+\n", "DebugBuild = true\n");
+                        File.WriteAllText(Path.Combine(binaryDir, "ue4ss", "UE4SS-settings.ini"), modifiedText);
+                    }
+                    else
+                    {
+                        // override UE version
+                        string modifiedText = File.ReadAllText(Path.Combine(binaryDir, "ue4ss", "UE4SS-settings.ini")).Replace("[General]", "; AMLC\n+ModsFolderPaths = " + InstallPathLua + "\n\n[General]");
+                        modifiedText = Regex.Replace(modifiedText, "MajorVersion =.+\n", "MajorVersion = 4\n");
+                        modifiedText = Regex.Replace(modifiedText, "MinorVersion =.+\n", "MinorVersion = 27\n"); // have to override UE version, although should be bundled with zip anyways
+                        File.WriteAllText(Path.Combine(binaryDir, "ue4ss", "UE4SS-settings.ini"), modifiedText);
+                    }
                 }
                 catch
                 {

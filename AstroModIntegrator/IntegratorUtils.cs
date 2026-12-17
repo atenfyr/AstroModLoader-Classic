@@ -32,6 +32,7 @@ namespace AstroModIntegrator
     {
         public static readonly Version CurrentVersion = null;
         public static readonly EngineVersion MainEngineVersion = EngineVersion.VER_UE4_27;
+        public static readonly EngineVersion MainEngineVersionEA = EngineVersion.VER_UE4_15;
         public static readonly string[] IgnoredModIDs = new string[]
         {
             "AstroModIntegrator",
@@ -43,23 +44,6 @@ namespace AstroModIntegrator
         static IntegratorUtils()
         {
             CurrentVersion = typeof(IntegratorUtils).Assembly.GetName().Version;
-        }
-
-        //public static bool CompatibilityMode = false;
-
-        public static EngineVersion GetEngineVersionFromAstroBuild(Version AstroBuild)
-        {
-            if (AstroBuild == null) return MainEngineVersion;
-
-            if (AstroBuild.CompareTo(new Version(1, 15, 0, 0)) < 0)
-            {
-                return EngineVersion.VER_UE4_18;
-            }
-            if (AstroBuild.CompareTo(new Version(1, 36, 0, 0)) < 0)
-            {
-                return EngineVersion.VER_UE4_23;
-            }
-            return MainEngineVersion;
         }
 
         internal static void CopySplitUp(Stream input, Stream output, int start, int leng)
@@ -76,6 +60,11 @@ namespace AstroModIntegrator
             }
         }
 
+        public static string GetGameID(bool earlyAccess)
+        {
+            return earlyAccess ? "AstroEA" : "Astro";
+        }
+
         public static byte[] Concatenate(byte[] one, byte[] two)
         {
             byte[] final = new byte[one.Length + two.Length];
@@ -87,6 +76,13 @@ namespace AstroModIntegrator
         public static void SplitExportFiles(UAsset y, string desiredPath, Dictionary<string, byte[]> createdPakData)
         {
             MemoryStream newData = y.WriteData();
+
+            // if no separate uexp, then our job is easy
+            if (!y.UseSeparateBulkDataFiles)
+            {
+                createdPakData[desiredPath] = newData.ToArray();
+                return;
+            }
 
             long breakingOffPoint = y.Exports[0].SerialOffset;
             using (MemoryStream assetFile = new MemoryStream((int)breakingOffPoint))
@@ -187,10 +183,10 @@ namespace AstroModIntegrator
         }
 
         public static readonly Regex GameRegex = new Regex(@"^\/Game\/", RegexOptions.Compiled);
-        public static string ConvertGamePathToAbsolutePath(this string gamePath, string targetExtension = ".uasset")
+        public static string ConvertGamePathToAbsolutePath(this string gamePath, string gameId, string targetExtension = ".uasset")
         {
             if (!GameRegex.IsMatch(gamePath)) return string.Empty;
-            string newPath = GameRegex.Replace(gamePath, "Astro/Content/", 1);
+            string newPath = GameRegex.Replace(gamePath, gameId + "/Content/", 1);
 
             if (Path.HasExtension(newPath)) return newPath;
             return Path.ChangeExtension(newPath, targetExtension);

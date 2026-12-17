@@ -109,6 +109,22 @@ namespace AstroModIntegrator
         public bool LogToDisk(string text, bool prefixWithMod = true);
 
         /// <summary>
+        /// Get the current version of the game.
+        /// </summary>
+        /// <returns>The version of the game.</returns>
+        public Version GetGameVersion();
+        /// <summary>
+        /// Get whether or not the early access DLC is being used.
+        /// </summary>
+        /// <returns>Whether or not the early access DLC is being used.</returns>
+        public bool GetEarlyAccess();
+        /// <summary>
+        /// Get the current version of the integrator.
+        /// </summary>
+        /// <returns>The version of the integrator.</returns>
+        public Version GetIntegratorVersion();
+
+        /// <summary>
         /// Whether or not the custom routine should exit immediately. It is a good idea to check this method occasionally when executing large tasks.
         /// </summary>
         /// <returns>Whether or not the custom routine should exit immediately.</returns>

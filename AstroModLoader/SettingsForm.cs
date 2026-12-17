@@ -182,7 +182,7 @@ namespace AstroModLoader
             }
             else
             {
-                if (UE4SSManager.Install(BaseForm.ModManager.GetBinaryDir(), BaseForm.ModManager.InstallPathLua, BaseForm))
+                if (UE4SSManager.Install(BaseForm.ModManager.GetBinaryDir(), BaseForm.ModManager.InstallPathLua, BaseForm.ModManager.GameID == "AstroEA", BaseForm))
                 {
                     AMLUtils.InvokeUI(() => this.ShowBasicButton("Successfully installed UE4SS.", "OK", null, null));
                 }

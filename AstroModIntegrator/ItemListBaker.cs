@@ -11,15 +11,17 @@ namespace AstroModIntegrator
 {
     public class ItemListBaker
     {
-        public ItemListBaker()
-        {
+        private ModIntegrator ParentIntegrator;
 
+        public ItemListBaker(ModIntegrator parentIntegrator)
+        {
+            ParentIntegrator = parentIntegrator;
         }
 
         public UAsset Bake(Dictionary<string, List<string>> newItems, byte[] superRawData, EngineVersion engVer)
         {
             UAsset y = new UAsset(engVer);
-            y.UseSeparateBulkDataFiles = true;
+            y.UseSeparateBulkDataFiles = !ParentIntegrator.EarlyAccess;
             y.CustomSerializationFlags = CustomSerializationFlags.SkipParsingBytecode | CustomSerializationFlags.SkipPreloadDependencyLoading;
             y.Read(new AssetBinaryReader(new MemoryStream(superRawData), y));
 
