@@ -109,17 +109,19 @@ namespace AstroModIntegrator
         public bool LogToDisk(string text, bool prefixWithMod = true);
 
         /// <summary>
-        /// Get the current version of the game.
+        /// Get the current version of the game. May return null.
         /// </summary>
         /// <returns>The version of the game.</returns>
         public Version GetGameVersion();
+
         /// <summary>
         /// Get whether or not the early access DLC is being used.
         /// </summary>
         /// <returns>Whether or not the early access DLC is being used.</returns>
         public bool GetEarlyAccess();
+
         /// <summary>
-        /// Get the current version of the integrator.
+        /// Get the current version of the integrator. May return null.
         /// </summary>
         /// <returns>The version of the integrator.</returns>
         public Version GetIntegratorVersion();

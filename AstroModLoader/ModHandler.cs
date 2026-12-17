@@ -56,11 +56,13 @@ namespace AstroModLoader
 
             string automaticSteamPath = null;
             string automaticWin10Path = null;
+            string automaticSteamEAPath = null;
             if (!Program.CommandLineOptions.ServerMode)
             {
                 try
                 {
                     automaticSteamPath = AMLUtils.FixGamePath(CheckRegistryForSteamPath(361420)); // Astroneer: 361420
+                    automaticSteamEAPath = Path.Combine(automaticSteamPath, "AstroEA");
                 }
                 catch { }
 
@@ -75,12 +77,9 @@ namespace AstroModLoader
             //automaticWin10Path = null;
 
             ValidPlatformTypesToPaths = new Dictionary<PlatformType, string>();
-            if (automaticSteamPath != null)
-            {
-                ValidPlatformTypesToPaths[PlatformType.Steam] = automaticSteamPath;
-                ValidPlatformTypesToPaths[PlatformType.SteamEA] = Path.Combine(automaticSteamPath, "AstroEA");
-            }
-            if (automaticWin10Path != null) ValidPlatformTypesToPaths[PlatformType.Win10] = automaticWin10Path;
+            if (automaticSteamPath != null && Directory.Exists(automaticSteamPath)) ValidPlatformTypesToPaths[PlatformType.Steam] = automaticSteamPath;
+            if (automaticSteamEAPath != null && Directory.Exists(automaticSteamEAPath)) ValidPlatformTypesToPaths[PlatformType.SteamEA] = automaticSteamEAPath;
+            if (automaticWin10Path != null && Directory.Exists(automaticWin10Path)) ValidPlatformTypesToPaths[PlatformType.Win10] = automaticWin10Path;
 
             SyncIndependentConfigFromDisk();
             if (!string.IsNullOrEmpty(CustomBasePath))
@@ -91,11 +90,15 @@ namespace AstroModLoader
 
             RefreshAllPlatformsList();
             if (!ValidPlatformTypesToPaths.ContainsKey(Platform) && AllPlatforms.Count > 0) Platform = AllPlatforms[0];
-            if (Program.CommandLineOptions.ServerMode) Platform = PlatformType.Server;
 
-            if (Program.CommandLineOptions.ServerMode && Directory.Exists(Path.Combine(BasePath, "Saved")))
+            if (Program.CommandLineOptions.ServerMode)
             {
-                GamePath = Path.GetFullPath(Path.Combine(BasePath, ".."));
+                Platform = PlatformType.Server;
+                DeterminePaths();
+                if (Directory.Exists(Path.Combine(BasePath, "Saved")))
+                {
+                    GamePath = Path.GetFullPath(Path.Combine(BasePath, ".."));
+                }
             }
 
             if (GamePath == null || !Directory.Exists(GamePath))
@@ -130,7 +133,7 @@ namespace AstroModLoader
 
             VerifyGamePath();
 
-            DeterminePaths();
+            if (!Program.CommandLineOptions.ServerMode) DeterminePaths();
             SyncModsFromDisk();
             SyncDependentConfigFromDisk();
 
@@ -472,7 +475,7 @@ namespace AstroModLoader
         public void DeterminePaths()
         {
             string normalSteamBasePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Astro");
-            string normalSteamEABasePath = Path.Combine(GamePath, "AstroEA");
+            string normalSteamEABasePath = GamePath == null ? GamePath : Path.Combine(GamePath, "AstroEA");
             string normalMicrosoftStoreBasePath = normalSteamBasePath;// Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", "SystemEraSoftworks.29415440E1269_ftk5pbg2rayv2", "LocalState", "Astro");
 
             BasePath = null;
