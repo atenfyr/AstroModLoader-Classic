@@ -6,21 +6,21 @@
     <Nullable>enable</Nullable>
     <Configurations>Debug;Release;Debug_CustomRoutineTest</Configurations>
   </PropertyGroup>
-
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Deterministic>true</Deterministic>
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/_/</PathMap>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\AstroModIntegrator\AstroModIntegrator.csproj" />
   </ItemGroup>
-  
   <ItemGroup>
     <Reference Include="UAssetAPI">
       <HintPath>..\AstroModIntegrator\CustomRoutineDevKit\UAssetAPI.dll</HintPath>
     </Reference>
   </ItemGroup>
-
   <Target Name="BeforeBuildMigrated" BeforeTargets="PreBuildEvent">
     <RemoveDir Directories="$(ProjectDir)bin" />
   </Target>
