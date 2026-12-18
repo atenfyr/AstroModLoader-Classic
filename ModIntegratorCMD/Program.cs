@@ -244,14 +244,13 @@ namespace ModIntegratorCMD
                         Exit(0);
                     }
 
-                    string[] newArgs = new string[args.Length + (earlyAccessFlag ? 6 : 5)];
+                    string[] newArgs = new string[args.Length + 5];
                     newArgs[0] = "-v";
                     newArgs[1] = "-i";
                     newArgs[2] = defaultI;
                     newArgs[3] = "-g";
                     newArgs[4] = defaultG;
-                    if (earlyAccessFlag) newArgs[5] = "--ea";
-                    Array.Copy(args, 0, newArgs, (earlyAccessFlag ? 6 : 5), args.Length);
+                    Array.Copy(args, 0, newArgs, 5, args.Length);
 
                     args = newArgs;
                     argWithHyphenExists = true;
