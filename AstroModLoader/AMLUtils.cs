@@ -102,12 +102,12 @@ namespace AstroModLoader
             basicButtonPrompt.StartPosition = FormStartPosition.Manual;
             basicButtonPrompt.Location = new Point((frm.Location.X + frm.Width / 2) - (basicButtonPrompt.Width / 2), (frm.Location.Y + frm.Height / 2) - (basicButtonPrompt.Height / 2));
 
-            basicButtonPrompt.DisplayText = labelText;
-            basicButtonPrompt.button1.Text = button1text;
+            basicButtonPrompt.DisplayText = Localization.T(labelText);
+            basicButtonPrompt.button1.Text = Localization.T(button1text);
             if (string.IsNullOrEmpty(button1text)) basicButtonPrompt.button1.Hide();
-            basicButtonPrompt.button2.Text = button2text;
+            basicButtonPrompt.button2.Text = Localization.T(button2text);
             if (string.IsNullOrEmpty(button2text)) basicButtonPrompt.button2.Hide();
-            basicButtonPrompt.button3.Text = button3text;
+            basicButtonPrompt.button3.Text = Localization.T(button3text);
             if (string.IsNullOrEmpty(button3text)) basicButtonPrompt.button3.Hide();
 
             return basicButtonPrompt;

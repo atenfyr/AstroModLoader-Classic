@@ -41,5 +41,9 @@ namespace AstroModLoader
 
         [JsonProperty("playfab_token")]
         public string PlayFabToken;
+
+        [JsonProperty("language")]
+        [JsonConverter(typeof(StringEnumConverter))]
+        public AppLanguage Language = AppLanguage.English;
     }
 }

@@ -10,6 +10,7 @@ namespace AstroModLoader
         public AboutPopup()
         {
             InitializeComponent();
+            Localization.Apply(this);
         }
 
         private void closeButton_Click(object sender, EventArgs e)
@@ -41,7 +42,7 @@ namespace AstroModLoader
 
                 var formPopup = new MarkdownViewer();
                 formPopup.MarkdownToDisplay = "```\n" + rawMarkdownText + "\n```";
-                formPopup.Text = "License";
+                formPopup.Text = Localization.T("License");
                 formPopup.StartPosition = FormStartPosition.CenterParent;
                 formPopup.ShowDialog(this);
             });
@@ -71,7 +72,7 @@ namespace AstroModLoader
 
                 var formPopup = new MarkdownViewer();
                 formPopup.MarkdownToDisplay = rawMarkdownText;
-                formPopup.Text = "List of 3rd-party software";
+                formPopup.Text = Localization.T("List of 3rd-party software");
                 formPopup.StartPosition = FormStartPosition.CenterParent;
                 formPopup.ShowDialog(this);
             });

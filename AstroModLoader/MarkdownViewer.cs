@@ -12,6 +12,7 @@ namespace AstroModLoader
         public MarkdownViewer()
         {
             InitializeComponent();
+            Localization.Apply(this);
         }
 
         private void MarkdownViewer_Load(object sender, EventArgs e)

@@ -18,6 +18,7 @@ namespace AstroModLoader
         public ProfileSelector()
         {
             InitializeComponent();
+            Localization.Apply(this);
             this.statusLabel.Text = "";
             this.listBox1.DrawItem += ListBox1_DrawItem;
         }
@@ -148,7 +149,7 @@ namespace AstroModLoader
             OurParentForm.ModManager.ApplyProfile(SelectedProfile);
             await OurParentForm.ModManager.FullUpdate();
             OurParentForm.FullRefresh();
-            statusLabel.Text = "Successfully loaded from profile.";
+            statusLabel.Text = Localization.T("Successfully loaded from profile.");
             ForceRefreshSelectedProfile();
         }
 
@@ -191,7 +192,7 @@ namespace AstroModLoader
                         OurParentForm.ModManager.ProfileList[profileNamePrompt.OutputText] = OurParentForm.ModManager.GenerateProfile();
                         OurParentForm.ModManager.SyncConfigToDisk();
                         RefreshBox();
-                        statusLabel.Text = "Successfully overwrote profile.";
+                        statusLabel.Text = Localization.T("Successfully overwrote profile.");
                     }
                     else
                     {
@@ -202,7 +203,7 @@ namespace AstroModLoader
                 OurParentForm.ModManager.ProfileList.Add(profileNamePrompt.OutputText, OurParentForm.ModManager.GenerateProfile());
                 OurParentForm.ModManager.SyncConfigToDisk();
                 RefreshBox();
-                statusLabel.Text = "Successfully created profile.";
+                statusLabel.Text = Localization.T("Successfully created profile.");
             }
         }
 
@@ -219,7 +220,7 @@ namespace AstroModLoader
                 OurParentForm.ModManager.ProfileList.Remove(listBox1.SelectedValue as string);
                 OurParentForm.ModManager.SyncConfigToDisk();
                 RefreshBox();
-                statusLabel.Text = "Successfully deleted profile.";
+                statusLabel.Text = Localization.T("Successfully deleted profile.");
             }
             ForceRefreshSelectedProfile();
         }
@@ -233,8 +234,8 @@ namespace AstroModLoader
             }
 
             var dialog = new SaveFileDialog();
-            dialog.Filter = "ZIP files (*.zip)|*.zip|All files (*.*)|*.*";
-            dialog.Title = "Export a profile";
+            dialog.Filter = Localization.L("ZIP files (*.zip)|*.zip|All files (*.*)|*.*", "ZIP 压缩包 (*.zip)|*.zip|所有文件 (*.*)|*.*");
+            dialog.Title = Localization.T("Export a profile");
             dialog.RestoreDirectory = true;
             if (dialog.ShowDialog() == DialogResult.OK)
             {
@@ -269,7 +270,7 @@ namespace AstroModLoader
                 Directory.Delete(targetFolderPath, true);
 
                 RefreshBox();
-                statusLabel.Text = "Successfully exported profile.";
+                statusLabel.Text = Localization.T("Successfully exported profile.");
             }
         }
 
@@ -295,7 +296,7 @@ namespace AstroModLoader
             OurParentForm.ModManager.ProfileList[listBox1.SelectedValue as string] = OurParentForm.ModManager.GenerateProfile();
             OurParentForm.ModManager.SyncConfigToDisk();
             RefreshBox();
-            statusLabel.Text = "Successfully saved to profile.";
+            statusLabel.Text = Localization.T("Successfully saved to profile.");
             ForceRefreshSelectedProfile();
         }
     }

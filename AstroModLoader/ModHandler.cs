@@ -32,6 +32,7 @@ namespace AstroModLoader
         internal Form1 BaseForm;
 
         public PlatformType Platform = PlatformType.Unknown;
+        public AppLanguage Language = AppLanguage.English;
         public Dictionary<PlatformType, string> ValidPlatformTypesToPaths;
         public List<PlatformType> AllPlatforms;
         public List<Mod> Mods;
@@ -916,6 +917,8 @@ namespace AstroModLoader
 
             if (independentConfig != null)
             {
+                Language = independentConfig.Language;
+                Localization.CurrentLanguage = Language;
                 if (!string.IsNullOrEmpty(independentConfig.AccentColor))
                 {
                     try
@@ -1041,6 +1044,7 @@ namespace AstroModLoader
             newIndConfig.CustomBasePath = CustomBasePath;
             newIndConfig.PlayFabCustomID = PlayFabAPI.CustomID;
             newIndConfig.PlayFabToken = PlayFabAPI.Token;
+            newIndConfig.Language = Language;
 
             Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AstroModLoader"));
             File.WriteAllBytes(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AstroModLoader", "config.json"), Encoding.UTF8.GetBytes(AMLUtils.SerializeObject(newIndConfig)));
@@ -1113,7 +1117,7 @@ namespace AstroModLoader
 
                         if (BaseForm.integratingLabel != null)
                         {
-                            BaseForm.integratingLabel.Text = "Integrated in " + tm + " ms";
+                            BaseForm.integratingLabel.Text = Localization.L("Integrated in ", "整合完成，用时 ") + tm + Localization.L(" ms", " 毫秒");
                             BaseForm.integratingLabel.LinkArea = new LinkArea(0, 0);
                         }
                     });
@@ -1147,7 +1151,7 @@ namespace AstroModLoader
                 {
                     if (BaseForm.integratingLabel != null)
                     {
-                        BaseForm.integratingLabel.Text = "Integrating...";
+                        BaseForm.integratingLabel.Text = Localization.T("Integrating...");
                         BaseForm.integratingLabel.LinkArea = new LinkArea(0, 0);
                     }
                 });
@@ -1179,7 +1183,7 @@ namespace AstroModLoader
                 {
                     if (BaseForm.integratingLabel != null)
                     {
-                        BaseForm.integratingLabel.Text = "Integrated in " + tm + " ms";
+                        BaseForm.integratingLabel.Text = Localization.L("Integrated in ", "整合完成，用时 ") + tm + Localization.L(" ms", " 毫秒");
                         BaseForm.integratingLabel.LinkArea = new LinkArea(0, BaseForm.integratingLabel.Text.Length);
                     }
                 });
@@ -1192,7 +1196,7 @@ namespace AstroModLoader
                     {
                         if (BaseForm.integratingLabel != null)
                         {
-                            BaseForm.integratingLabel.Text = "Failed to integrate!";
+                            BaseForm.integratingLabel.Text = Localization.T("Failed to integrate!");
                             BaseForm.integratingLabel.LinkArea = new LinkArea(0, BaseForm.integratingLabel.Text.Length);
                         }
                     });
@@ -1221,7 +1225,7 @@ namespace AstroModLoader
                 {
                     if (BaseForm.integratingLabel != null)
                     {
-                        BaseForm.integratingLabel.Text = "Integrating...";
+                        BaseForm.integratingLabel.Text = Localization.T("Integrating...");
                         BaseForm.integratingLabel.LinkArea = new LinkArea(0, 0);
                     }
                 });
@@ -1407,7 +1411,7 @@ namespace AstroModLoader
                 {
                     if (BaseForm.integratingLabel != null)
                     {
-                        BaseForm.integratingLabel.Text = "Integrated in " + tm + " ms";
+                        BaseForm.integratingLabel.Text = Localization.L("Integrated in ", "整合完成，用时 ") + tm + Localization.L(" ms", " 毫秒");
                         BaseForm.integratingLabel.LinkArea = new LinkArea(0, BaseForm.integratingLabel.Text.Length);
                     }
                 });
@@ -1422,7 +1426,7 @@ namespace AstroModLoader
                     {
                         if (BaseForm.integratingLabel != null)
                         {
-                            BaseForm.integratingLabel.Text = "Failed to integrate!";
+                            BaseForm.integratingLabel.Text = Localization.T("Failed to integrate!");
                             BaseForm.integratingLabel.LinkArea = new LinkArea(0, BaseForm.integratingLabel.Text.Length);
                         }
                     });

@@ -27,6 +27,7 @@ namespace AstroModLoader
         public ServerSyncPopup()
         {
             InitializeComponent();
+            Localization.Apply(this);
             debugLabel.Text = "";
         }
 
@@ -125,7 +126,7 @@ namespace AstroModLoader
                         // If we already have this mod downloaded, no sense in downloading it again
                         if (BaseForm.ModManager.ModLookup.ContainsKey(mod.CurrentModData.ModID) && BaseForm.ModManager.ModLookup[mod.CurrentModData.ModID].AvailableVersions != null && BaseForm.ModManager.ModLookup[mod.CurrentModData.ModID].AllModData.Keys.Where(m => m.ToString() == mod.InstalledVersion.ToString()).Count() > 0)
                         {
-                            SetDebugText("Applying " + debugModName);
+                            SetDebugText(Localization.L("Applying ", "正在应用 ") + debugModName);
                             appliedMod = (Mod)BaseForm.ModManager.ModLookup[mod.CurrentModData.ModID].Clone();
                             appliedMod.InstalledVersion = (Version)mod.InstalledVersion.Clone();
                             creatingProfile.ProfileData[mod.CurrentModData.ModID] = appliedMod;
@@ -133,7 +134,7 @@ namespace AstroModLoader
                         else
                         {
                             // Otherwise, go ahead and download it
-                            SetDebugText("Installing " + debugModName);
+                            SetDebugText(Localization.L("Installing ", "正在安装 ") + debugModName);
                             bool didDownloadMod = BaseForm.DownloadVersionSync(mod, mod.InstalledVersion);
                             if (didDownloadMod)
                             {
@@ -172,7 +173,7 @@ namespace AstroModLoader
                 // Add the new profile to the list
                 SetDebugText("Adding profile");
                 if (BaseForm.ModManager.ProfileList == null) BaseForm.ModManager.ProfileList = new Dictionary<string, ModProfile>();
-                string kosherProfileName = kosherServerName + " Synced Mods";
+                string kosherProfileName = kosherServerName + Localization.L(" Synced Mods", " 同步的模组");
                 BaseForm.ModManager.ProfileList[kosherProfileName] = creatingProfile;
                 BaseForm.syncKosherProfileName = kosherProfileName;
                 BaseForm.syncFailedDownloadMods = failedDownloadMods.ToArray();
@@ -198,7 +199,7 @@ namespace AstroModLoader
         {
             AMLUtils.InvokeUI(() =>
             {
-                debugLabel.Text = txt;
+                debugLabel.Text = Localization.T(txt);
             });
         }
 
@@ -218,7 +219,7 @@ namespace AstroModLoader
             AMLUtils.InvokeUI(() =>
             {
                 numDots++; if (numDots > 3) numDots = 1;
-                this.label1.Text = "Working" + new string('.', numDots);
+                this.label1.Text = Localization.L("Working", "正在处理") + new string('.', numDots);
             });
         }
 

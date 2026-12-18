@@ -14,6 +14,7 @@ namespace AstroModLoader
         public BasicButtonPopup()
         {
             InitializeComponent();
+            Localization.Apply(this);
         }
 
         private void BasicButtonPopup_Load(object sender, EventArgs e)

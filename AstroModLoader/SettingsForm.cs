@@ -15,7 +15,121 @@ namespace AstroModLoader
         public SettingsForm()
         {
             InitializeComponent();
+            InitializeLanguageControls();
+            Localization.Apply(this);
             versionLabel.Text = "";
+        }
+
+        private Label languageLabel;
+        private ComboBox languageComboBox;
+        private bool _readyToUpdateLanguage = false;
+
+        private void InitializeLanguageControls()
+        {
+            languageLabel = new Label
+            {
+                AutoSize = false,
+                Size = new Size(120, 19),
+                TextAlign = ContentAlignment.MiddleRight,
+                Name = "languageLabel",
+                Text = "Language:"
+            };
+            languageComboBox = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FormattingEnabled = true,
+                Location = new Point(178, 204),
+                Name = "languageComboBox",
+                Size = new Size(176, 23)
+            };
+            languageComboBox.SelectedIndexChanged += languageComboBox_SelectedIndexChanged;
+            Controls.Add(languageLabel);
+            Controls.Add(languageComboBox);
+        }
+
+        private void ArrangeSettingsLayout()
+        {
+            if (languageLabel == null || languageComboBox == null) return;
+
+            // Lay out every row on one shared grid. The values are derived from
+            // the runtime-scaled controls so the layout also works with high-DPI fonts.
+            float scale = platformComboBox.Width / 176f;
+            if (scale <= 0) scale = 1f;
+            int margin = label1.Left;
+            int columnGap = Math.Max(8, (int)Math.Round(12f * scale));
+            int rowPitch = Math.Max(24, (int)Math.Round(32f * scale));
+            int fieldLeft = platformComboBox.Left;
+            int fieldWidth = gamePathBox.Width;
+            int actionLeft = fieldLeft + fieldWidth + Math.Max(4, (int)Math.Round(7f * scale));
+            int startCenter = platformComboBox.Top + platformComboBox.Height / 2;
+            int RowCenter(int index) => startCenter + index * rowPitch;
+
+            label1.Left = margin;
+            label1.Width = ClientSize.Width - margin * 2;
+
+            Label[] optionLabels = { label5, label2, label6, label4, label3, languageLabel };
+            for (int i = 0; i < optionLabels.Length; i++)
+            {
+                Label label = optionLabels[i];
+                label.AutoSize = false;
+                label.Width = fieldLeft - columnGap - margin;
+                label.Left = margin;
+                label.Top = RowCenter(i) - label.Height / 2;
+                label.TextAlign = ContentAlignment.MiddleRight;
+            }
+
+            ComboBox[] optionBoxes = { platformComboBox, themeComboBox, accentComboBox, languageComboBox };
+            int[] optionBoxRows = { 0, 3, 4, 5 };
+            for (int i = 0; i < optionBoxes.Length; i++)
+            {
+                ComboBox box = optionBoxes[i];
+                box.Left = fieldLeft;
+                box.Top = RowCenter(optionBoxRows[i]) - box.Height / 2;
+                box.Width = fieldWidth;
+            }
+
+            TextBox[] pathBoxes = { gamePathBox, localPathBox };
+            for (int i = 0; i < pathBoxes.Length; i++)
+            {
+                TextBox box = pathBoxes[i];
+                box.Left = fieldLeft;
+                box.Top = RowCenter(i + 1) - box.Height / 2;
+                box.Width = fieldWidth;
+            }
+
+            int actionWidth = Math.Max(setPathButton.Width, setPathButton2.Width);
+            CoolButton[] pathButtons = { setPathButton, setPathButton2 };
+            for (int i = 0; i < pathButtons.Length; i++)
+            {
+                CoolButton button = pathButtons[i];
+                button.Width = actionWidth;
+                button.Left = actionLeft;
+                button.Top = RowCenter(i + 1) - button.Height / 2;
+            }
+
+            CheckBox[] checkBoxes = { refuseMismatchedConnectionsCheckbox, customRoutineBox, cleanLuaBox };
+            for (int i = 0; i < checkBoxes.Length; i++)
+            {
+                CheckBox checkBox = checkBoxes[i];
+                checkBox.Left = fieldLeft;
+                checkBox.Top = RowCenter(i + 6) - checkBox.Height / 2;
+            }
+
+            int footerCenter = RowCenter(9);
+            int contentRight = actionLeft + actionWidth;
+            int footerMargin = margin;
+            Button[] footer = { exitButton, resetButton, ue4ssButton, aboutButton };
+            int footerWidth = footer.Sum(button => button.Width);
+            int footerGap = Math.Max(4, (contentRight - footerMargin - footerWidth) / (footer.Length - 1));
+            ClientSize = new Size(ClientSize.Width, footerCenter + exitButton.Height / 2 + margin);
+            int x = footerMargin;
+            for (int i = 0; i < footer.Length; i++)
+            {
+                Button button = footer[i];
+                button.Top = footerCenter - button.Height / 2;
+                button.Left = (i == footer.Length - 1) ? contentRight - button.Width : x;
+                x += button.Width + footerGap;
+            }
         }
 
         private void UpdateColorBoxText()
@@ -24,7 +138,7 @@ namespace AstroModLoader
             {
                 if (entry.Value.Equals(AMLPalette.AccentColor))
                 {
-                    accentComboBox.Text = entry.Key;
+                    accentComboBox.Text = Localization.AccentName(entry.Key);
                     return;
                 }
             }
@@ -36,7 +150,7 @@ namespace AstroModLoader
         {
             gamePathBox.Text = BaseForm.ModManager.GamePath;
             localPathBox.Text = BaseForm.ModManager.BasePath;
-            versionLabel.Text = (BaseForm.ModManager.InstalledAstroBuild?.ToString() ?? "Unknown") + (BaseForm.ModManager.MismatchedSteamworksDLL ? "\n(Pirated?)" : "");
+            versionLabel.Text = (BaseForm.ModManager.InstalledAstroBuild?.ToString() ?? Localization.T("Unknown")) + (BaseForm.ModManager.MismatchedSteamworksDLL ? "\n" + Localization.T("(Pirated?)") : "");
             versionLabel.ForeColor = BaseForm.ModManager.MismatchedSteamworksDLL ? AMLPalette.WarningColor : AMLPalette.ForeColor;
 
             if (Program.CommandLineOptions.ServerMode)
@@ -49,7 +163,7 @@ namespace AstroModLoader
             {
                 platformComboBox.Enabled = true;
                 platformComboBox.DataSource = BaseForm.ModManager.AllPlatforms;
-                platformComboBox.SelectedIndex = platformComboBox.FindStringExact(BaseForm.ModManager.Platform.ToString());
+                platformComboBox.SelectedItem = BaseForm.ModManager.Platform;
             }
 
             refuseMismatchedConnectionsCheckbox.Checked = ModHandler.RefuseMismatchedConnections;
@@ -61,25 +175,31 @@ namespace AstroModLoader
         {
             if (BaseForm == null) return;
             BaseForm.ModManager.CheckUE4SSInstalled();
-            this.ue4ssButton.Text = BaseForm.ModManager.UE4SSInstalled ? "Uninstall UE4SS..." : "Install UE4SS...";
+            this.ue4ssButton.Text = Localization.T(BaseForm.ModManager.UE4SSInstalled ? "Uninstall UE4SS..." : "Install UE4SS...");
         }
 
         private Form1 BaseForm;
         private bool _readyToUpdateTheme = false;
         private void SettingsForm_Load(object sender, EventArgs e)
         {
+            themeComboBox.Format += themeComboBox_Format;
+            platformComboBox.Format += platformComboBox_Format;
+            languageComboBox.Format += languageComboBox_Format;
             if (this.Owner is Form1)
             {
                 BaseForm = (Form1)this.Owner;
                 AMLPalette.RefreshTheme(BaseForm);
                 this.UpdateLabels();
+                ArrangeSettingsLayout();
                 UpdateColorBoxText();
 
                 UpdateUE4SSButtonText();
             }
             themeComboBox.DataSource = Enum.GetValues(typeof(ModLoaderTheme));
             themeComboBox.SelectedIndex = (int)AMLPalette.CurrentTheme;
-            accentComboBox.Items.AddRange(AMLPalette.PresetMap.Keys.ToArray());
+            accentComboBox.Items.AddRange(AMLPalette.PresetMap.Keys.Select(x => Localization.AccentName(x)).ToArray());
+            languageComboBox.DataSource = Enum.GetValues(typeof(AppLanguage));
+            languageComboBox.SelectedItem = BaseForm.ModManager.Language;
             AMLPalette.RefreshTheme(this);
 
             this.AdjustFormPosition();
@@ -87,6 +207,36 @@ namespace AstroModLoader
             gamePathBox.SelectionStart = 0;
             accentComboBox.SelectionLength = 0;
             _readyToUpdateTheme = true;
+            _readyToUpdateLanguage = true;
+        }
+
+        private void themeComboBox_Format(object sender, ListControlConvertEventArgs e)
+        {
+            e.Value = Localization.ThemeName(e.Value?.ToString());
+        }
+
+        private void platformComboBox_Format(object sender, ListControlConvertEventArgs e)
+        {
+            e.Value = Localization.PlatformName(e.Value?.ToString());
+        }
+
+        private void languageComboBox_Format(object sender, ListControlConvertEventArgs e)
+        {
+            e.Value = Localization.LanguageName(e.Value?.ToString());
+        }
+
+        private void languageComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (!_readyToUpdateLanguage || BaseForm == null) return;
+            if (!Enum.TryParse(languageComboBox.SelectedValue?.ToString(), out AppLanguage nextLanguage)) return;
+            if (nextLanguage == BaseForm.ModManager.Language) return;
+
+            BaseForm.ModManager.Language = nextLanguage;
+            BaseForm.ModManager.SyncConfigToDisk();
+            // The new language only takes effect after a restart. Show the
+            // restart notice in the language that is still being displayed,
+            // so the prompt does not change language before the UI does.
+            this.ShowBasicButton(Localization.T("The language has been changed. Restart AstroModLoader Classic to apply it."), "OK", null, null);
         }
 
         private void exitButton_Click(object sender, EventArgs e)
@@ -99,9 +249,10 @@ namespace AstroModLoader
             Color backupColor = Color.FromArgb(AMLPalette.AccentColor.ToArgb());
             try
             {
-                if (AMLPalette.PresetMap.ContainsKey(accentComboBox.Text))
+                string accentKey = Localization.AccentKey(accentComboBox.Text);
+                if (AMLPalette.PresetMap.ContainsKey(accentKey))
                 {
-                    AMLPalette.AccentColor = AMLPalette.PresetMap[accentComboBox.Text];
+                    AMLPalette.AccentColor = AMLPalette.PresetMap[accentKey];
                 }
                 else
                 {

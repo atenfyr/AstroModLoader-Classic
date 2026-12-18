@@ -64,6 +64,7 @@ namespace AstroModLoader
             if (Program.CommandLineOptions.ServerMode) syncButton.Hide();
 
             ModManager = new ModHandler(this);
+            RefreshLocalizedWindow();
             TableManager = new TableHandler(dataGridView1, ModManager);
 
             dataGridView1.CellValueChanged += DataGridView1_CellValueChanged;
@@ -90,6 +91,13 @@ namespace AstroModLoader
             autoUpdater.RunWorkerAsync();
 
             integratingLabel.LinkClicked += integratingLabel_LinkClicked;
+        }
+
+        private void RefreshLocalizedWindow()
+        {
+            Localization.CurrentLanguage = ModManager.Language;
+            this.Text = Localization.L("AstroModLoader Classic", "AstroModLoader Classic 中文版") + " v" + InformationalVersion;
+            Localization.Apply(this);
         }
 
         private BackgroundWorker autoUpdater;
@@ -212,7 +220,7 @@ namespace AstroModLoader
                     {
                         string strVal = strVals[i];
                         Version changingVer = null;
-                        if (strVal.Contains("Latest"))
+                        if (strVal.Contains("Latest") || strVal.Contains("最新版"))
                         {
                             taggedMod.ForceLatest = true;
                             changingVer = taggedMod.AvailableVersions[0];
@@ -268,7 +276,9 @@ namespace AstroModLoader
             {
                 if (txt == "")
                 {
-                    AdjustModInfoText("Drop a .pak or .zip file onto this window to install a mod.\n\nOnce you're ready to use your enabled mods, press the \"Play\" button below to apply your mods and start playing.");
+                    AdjustModInfoText(Localization.L(
+                        "Drop a .pak or .zip file onto this window to install a mod.\n\nOnce you're ready to use your enabled mods, press the \"Play\" button below to apply your mods and start playing.",
+                        "将 .pak 或 .zip 文件拖到此窗口即可安装模组。\n\n准备好启用模组后，点击下方的“启动游戏”按钮，加载器会自动整合所选模组并启动游戏。"));
                     return;
                 }
 
@@ -286,7 +296,15 @@ namespace AstroModLoader
             AMLUtils.InvokeUI(() =>
             {
                 if (ModManager == null) return;
-                headerLabel.Text = "Mods (" + (ModManager.InstalledAstroBuild?.ToString() ?? "Unknown") + (ModManager.MismatchedSteamworksDLL ? " Pirated?" : "") + "):";
+                string astroBuild = ModManager.InstalledAstroBuild?.ToString() ?? Localization.T("Unknown");
+                if (Localization.IsChinese)
+                {
+                    headerLabel.Text = "模组（" + astroBuild + (ModManager.MismatchedSteamworksDLL ? " 盗版？" : "") + "）：";
+                }
+                else
+                {
+                    headerLabel.Text = "Mods (" + astroBuild + (ModManager.MismatchedSteamworksDLL ? " Pirated?" : "") + "):";
+                }
                 headerLabel.ForeColor = ModManager.MismatchedSteamworksDLL ? AMLPalette.WarningColor : AMLPalette.ForeColor;
             });
         }

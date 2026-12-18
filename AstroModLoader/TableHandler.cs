@@ -170,11 +170,11 @@ namespace AstroModLoader
             AddColumns(new List<ColumnData>
             {
                 new ColumnData("", ColumnType.CheckBox),
-                new ColumnData("Name", ColumnType.Text),
-                new ColumnData("Version", ColumnType.ComboBox),
-                new ColumnData("Author", ColumnType.Text),
-                new ColumnData("Game Build", ColumnType.Text),
-                ShouldContainOptionalColumn() ? new ColumnData("Optional?", ColumnType.CheckBox, DataGridViewAutoSizeColumnMode.ColumnHeader) : null,
+                new ColumnData(Localization.T("Name"), ColumnType.Text),
+                new ColumnData(Localization.T("Version"), ColumnType.ComboBox),
+                new ColumnData(Localization.T("Author"), ColumnType.Text),
+                new ColumnData(Localization.T("Game Build"), ColumnType.Text),
+                ShouldContainOptionalColumn() ? new ColumnData(Localization.T("Optional?"), ColumnType.CheckBox, DataGridViewAutoSizeColumnMode.ColumnHeader) : null,
                 new ColumnData("", ColumnType.Text, DataGridViewAutoSizeColumnMode.Fill) // We fill the rest of the space with an empty column so that any extra room is still highlighted for the selected row
             });
 
@@ -200,7 +200,7 @@ namespace AstroModLoader
 
                 if (row.Cells[2] is DataGridViewComboBoxCell cbCell)
                 {
-                    if (hasAutoUpdate) cbCell.Items.Add("Latest (" + mod.AvailableVersions[0] + ")");
+                    if (hasAutoUpdate) cbCell.Items.Add(Localization.L("Latest (", "最新版 (") + mod.AvailableVersions[0] + ")");
                     foreach (Version ver in mod.AvailableVersions)
                     {
                         cbCell.Items.Add(ver.ToString());
@@ -208,7 +208,7 @@ namespace AstroModLoader
 
                     if (hasAutoUpdate && mod.ForceLatest)
                     {
-                        cbCell.Value = "Latest (" + mod.AvailableVersions[0] + ")";
+                        cbCell.Value = Localization.L("Latest (", "最新版 (") + mod.AvailableVersions[0] + ")";
                     }
                     else
                     {
@@ -224,7 +224,7 @@ namespace AstroModLoader
 
                 if (mod.CurrentModData.GameBuild == null)
                 {
-                    row.Cells[4].Value = mod.CurrentModData.Sync == AstroModIntegrator.SyncMode.None ? "" : "Unknown";
+                    row.Cells[4].Value = mod.CurrentModData.Sync == AstroModIntegrator.SyncMode.None ? "" : Localization.T("Unknown");
                 }
                 else
                 {

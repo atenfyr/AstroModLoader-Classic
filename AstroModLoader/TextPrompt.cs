@@ -32,12 +32,13 @@ namespace AstroModLoader
         public TextPrompt()
         {
             InitializeComponent();
+            Localization.Apply(this);
             ShowWarning("");
         }
 
         private void InitialPathPrompt_Load(object sender, EventArgs e)
         {
-            mainLabel.Text = DisplayText;
+            mainLabel.Text = Localization.T(DisplayText);
             if (this.Owner is Form1 parentForm)
             {
                 this.Text = parentForm.Text;
@@ -69,7 +70,7 @@ namespace AstroModLoader
                 if (BrowseMode == BrowseMode.File)
                 {
                     var dialog = new VistaOpenFileDialog();
-                    dialog.Title = DisplayText;
+                    dialog.Title = Localization.T(DisplayText);
                     if (dialog.ShowDialog() == DialogResult.OK)
                     {
                         gamePathBox.Text = dialog.FileName;
@@ -78,7 +79,7 @@ namespace AstroModLoader
                 else
                 {
                     var dialog = new VistaFolderBrowserDialog();
-                    dialog.Description = DisplayText;
+                    dialog.Description = Localization.T(DisplayText);
                     dialog.UseDescriptionForTitle = true;
                     if (dialog.ShowDialog() == DialogResult.OK)
                     {
@@ -98,7 +99,7 @@ namespace AstroModLoader
 
         private void ShowWarning(string txt)
         {
-            this.debugLabel.Text = txt;
+            this.debugLabel.Text = Localization.T(txt);
         }
 
         private static Regex isLocalAppdata = new Regex(@"%localappdata%", RegexOptions.Compiled | RegexOptions.IgnoreCase);
