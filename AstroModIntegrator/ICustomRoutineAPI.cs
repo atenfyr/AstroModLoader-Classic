@@ -46,7 +46,7 @@ namespace AstroModIntegrator
         public byte[] FindFileRaw(string target, out EngineVersion engVer);
 
         /// <summary>
-        /// Returns a list of all file paths that can be accessed.
+        /// Returns a list of all file paths that can be accessed. Each path is a raw file path (so, beginning with "Astro/Content").
         /// </summary>
         /// <returns>A list of all file paths that can be accessed.</returns>
         public IReadOnlyList<string> GetAllPaths();
