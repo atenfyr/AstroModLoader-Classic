@@ -224,6 +224,7 @@ namespace AstroModIntegrator
         public UAsset FindFile(string target)
         {
             if (target.StartsWith("/Game/")) target = IntegratorUtils.ConvertGamePathToAbsolutePath(target, this.GameID, ".uasset");
+            if (IntegratorUtils.BannedExtensionsForCustomRoutineFiles.Contains(Path.GetExtension(target))) return null;
 
             if (EarlyAccess)
             {
@@ -258,23 +259,31 @@ namespace AstroModIntegrator
 
         public byte[] FindFileRaw(string target, out EngineVersion engVer)
         {
+            if (IntegratorUtils.BannedExtensionsForCustomRoutineFiles.Contains(Path.GetExtension(target)))
+            {
+                engVer = EarlyAccess ? IntegratorUtils.MainEngineVersionEA : IntegratorUtils.MainEngineVersion;
+                return Array.Empty<byte>();
+            }
             return FindFile(target, pakExtractorForCustomRoutines, out engVer);
         }
 
         public byte[] FindFileRaw(string target)
         {
+            if (IntegratorUtils.BannedExtensionsForCustomRoutineFiles.Contains(Path.GetExtension(target))) return Array.Empty<byte>();
             return FindFile(target, pakExtractorForCustomRoutines, out _);
         }
 
         public void AddFile(string outPath, UAsset outAsset)
         {
             if (outPath.StartsWith("/Game/")) outPath = IntegratorUtils.ConvertGamePathToAbsolutePath(outPath, this.GameID, ".uasset");
+            if (IntegratorUtils.BannedExtensionsForCustomRoutineFiles.Contains(Path.GetExtension(outPath))) return;
             FName.FromString(outAsset, "AMLC CR: " + (GetCurrentMod()?.ModID ?? "Unknown")); // add watermark to name map for easily tracing what mods modify what files
             IntegratorUtils.SplitExportFiles(outAsset, outPath, CreatedPakDataTemp);
         }
 
         public void AddFileRaw(string outPath, byte[] rawData)
         {
+            if (IntegratorUtils.BannedExtensionsForCustomRoutineFiles.Contains(Path.GetExtension(outPath))) return;
             CreatedPakDataTemp[outPath] = rawData;
         }
 

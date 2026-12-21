@@ -38,7 +38,11 @@ namespace AstroModIntegrator
             "AstroModIntegrator",
             "ModIntegrator"
         };
-
+        public static readonly string[] BannedExtensionsForCustomRoutineFiles = new string[]
+        {
+            ".json",
+            ".dll"
+        };
         public static readonly string OutputFileName = "999-AstroModIntegrator_P.pak";
 
         static IntegratorUtils()
