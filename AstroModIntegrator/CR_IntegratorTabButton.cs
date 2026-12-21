@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.IO;
-using System.Linq;
+﻿using System.Collections.Immutable;
 using UAssetAPI;
 using UAssetAPI.ExportTypes;
 using UAssetAPI.PropertyTypes.Objects;
@@ -15,7 +13,7 @@ namespace AstroModIntegrator
         public override bool Enabled => true;
         public override int APIVersion => 1;
 
-        public static readonly HashSet<string> MenuBarsToAddTo = ["HostMidGameMenu", "ClientMidGameMenu", "HostTitleScreenMenu", "HostTitleScreenMenuConsole", "ClientTitleScreenMenu", "ClientTitleScreenMenuConsole"];
+        public static readonly ImmutableHashSet<string> MenuBarsToAddTo = ["HostMidGameMenu", "ClientMidGameMenu", "HostTitleScreenMenu", "HostTitleScreenMenuConsole", "ClientTitleScreenMenu", "ClientTitleScreenMenuConsole"];
         public static readonly string NewTabBarButtonPath = "/Game/Integrator/ModConfig/UI/IntegratorTabBarButton";
         public static readonly string ID_to_ModConfig_Class_Path = "/Game/Integrator/ModConfig/UI/ID_to_ModConfig_Class";
         public override void Execute(ICustomRoutineAPI api)

@@ -1,8 +1,7 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Runtime.Serialization;
 
@@ -67,7 +66,7 @@ namespace AstroModIntegrator
     // modified to allow unknown enum values
     public class StringEnumConverter2 : StringEnumConverter
     {
-        public static readonly List<string> ValidDownloadModes = new List<string>() { "index_file", "thunderstore" };
+        public static readonly ImmutableList<string> ValidDownloadModes = ["index_file", "thunderstore"];
 
         public override object? ReadJson(JsonReader reader, Type objectType, object? existingValue, JsonSerializer serializer)
         {

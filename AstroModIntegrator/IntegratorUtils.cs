@@ -1,8 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
+﻿using System.Collections.Immutable;
 using System.IO.Pipes;
-using System.Linq;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -33,16 +30,16 @@ namespace AstroModIntegrator
         public static readonly Version CurrentVersion = null;
         public static readonly EngineVersion MainEngineVersion = EngineVersion.VER_UE4_27;
         public static readonly EngineVersion MainEngineVersionEA = EngineVersion.VER_UE4_15;
-        public static readonly string[] IgnoredModIDs = new string[]
-        {
+        public static readonly ImmutableArray<string> IgnoredModIDs =
+        [
             "AstroModIntegrator",
             "ModIntegrator"
-        };
-        public static readonly string[] BannedExtensionsForCustomRoutineFiles = new string[]
-        {
+        ];
+        public static readonly ImmutableArray<string> BannedExtensionsForCustomRoutineFiles =
+        [
             ".json",
             ".dll"
-        };
+        ];
         public static readonly string OutputFileName = "999-AstroModIntegrator_P.pak";
 
         static IntegratorUtils()
