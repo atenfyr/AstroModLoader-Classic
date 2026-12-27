@@ -572,7 +572,7 @@ namespace AstroModLoader
 
         internal Metadata ExtractMetadataFromPath(string modPath)
         {
-            if (new Mod(null, Path.GetFileName(modPath)).Priority >= 800) return null;
+            if (new Mod(null, Path.GetFileName(modPath)).IsModInvalid) return null;
 
             try
             {
@@ -752,6 +752,11 @@ namespace AstroModLoader
         public Mod SyncSingleModFromDisk(string modPath, out bool wasClientOnly, bool updateSort = true)
         {
             Mod newMod = new Mod(ExtractMetadataFromPath(modPath), Path.GetFileName(modPath));
+            if (newMod.IsModInvalid)
+            {
+                wasClientOnly = false;
+                return null;
+            }
             if (Program.CommandLineOptions.ServerMode && newMod.CurrentModData.Sync == SyncMode.ClientOnly)
             {
                 wasClientOnly = true;
@@ -794,6 +799,7 @@ namespace AstroModLoader
             {
                 var modNameOnDisk = Path.GetFileName(modPath);
                 var m = new Mod(ExtractMetadataFromPath(modPath), modNameOnDisk);
+                if (m.IsModInvalid) continue;
 
                 if (ModLookup.ContainsKey(m.CurrentModData.ModID))
                 {
@@ -810,14 +816,10 @@ namespace AstroModLoader
                 }
                 else
                 {
-                    //if (Program.CommandLineOptions.ServerMode && m.CurrentModData.Sync == SyncMode.ClientOnly) continue;
-                    if (m.Priority < 800)
-                    {
-                        File.Copy(modPath, Path.Combine(DownloadPath, modNameOnDisk), true);
-                        m.Enabled = true;
-                        Mods.Add(m);
-                        ModLookup.Add(m.CurrentModData.ModID, m);
-                    }
+                    File.Copy(modPath, Path.Combine(DownloadPath, modNameOnDisk), true);
+                    m.Enabled = true;
+                    Mods.Add(m);
+                    ModLookup.Add(m.CurrentModData.ModID, m);
                 }
             }
 

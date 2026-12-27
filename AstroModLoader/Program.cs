@@ -468,12 +468,15 @@ namespace AstroModLoader
                 }
 
             }
+#if !DEBUG
             catch (Exception ex)
             {
                 // some error occurred we need to output...
                 Clipboard.SetText(ex.ToString());
                 return;
             }
+#endif
+            finally { }
 
             Parser.Default.ParseArguments<Options>(args)
             .WithParsed(o =>
@@ -575,11 +578,14 @@ namespace AstroModLoader
                         Application.Run(f1);
                     }
                 }
+#if !DEBUG
                 catch (Exception ex)
                 {
                     // some error occurred we need to output...
                     Clipboard.SetText(ex.ToString());
                 }
+#endif
+                finally { }
             });
         }
     }

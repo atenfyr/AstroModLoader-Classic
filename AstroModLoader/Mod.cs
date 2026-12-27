@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AstroModLoader
@@ -82,6 +83,9 @@ namespace AstroModLoader
         public string NameOnDisk;
 
         [JsonIgnore]
+        public bool IsModInvalid = false;
+
+        [JsonIgnore]
         internal bool CannotCurrentlyUpdate = false;
 
         [JsonProperty("custom_routines_approved_by_user")]
@@ -125,7 +129,12 @@ namespace AstroModLoader
             if (AllModData == null) AllModData = new Dictionary<Version, Metadata>();
             NameOnDisk = nameOnDisk;
 
-            PerformNameAnalysis();
+            bool analysisSucceed = PerformNameAnalysis();
+            if (!analysisSucceed)
+            {
+                IsModInvalid = true;
+                return;
+            }
 
             Priority = newPriority;
             InstalledVersion = newModVersion;
@@ -153,6 +162,10 @@ namespace AstroModLoader
             if (InstalledVersion != null && !AvailableVersions.Contains(InstalledVersion)) AvailableVersions.Add(InstalledVersion);
 
             if (AllModData[InstalledVersion].Name.Length > 64) AllModData[InstalledVersion].Name = AllModData[InstalledVersion].Name.Substring(0, 64);
+
+            if (Priority >= 800) IsModInvalid = true;
+            if (InstalledVersion == null || InstalledVersion.Major < 0 || InstalledVersion.Minor < 0 || InstalledVersion.Build < 0) IsModInvalid = true;
+
         }
 
         // . is allowed in mod IDs these days, to include author name
@@ -160,62 +173,81 @@ namespace AstroModLoader
         public string ConstructName(int forcePriority = -1)
         {
             if (InstalledVersion == null || CurrentModData?.ModID == null) return null;
-            return AMLUtils.GeneratePriorityFromPositionInList(forcePriority >= 0 ? forcePriority : Priority) + "-" + ModIDFilterRegex.Replace(CurrentModData.ModID, "") + "-" + InstalledVersion.Major + "." + InstalledVersion.Minor + "." + InstalledVersion.Build + "_P.pak";
+
+            StringBuilder verTextBuilder = new();
+            if (InstalledVersion.Major >= 0) { verTextBuilder.Append(InstalledVersion.Major); verTextBuilder.Append('.'); }
+            if (InstalledVersion.Minor >= 0) { verTextBuilder.Append(InstalledVersion.Minor); verTextBuilder.Append('.'); }
+            if (InstalledVersion.Build >= 0) { verTextBuilder.Append(InstalledVersion.Build); verTextBuilder.Append('.'); }
+            string verText = verTextBuilder.ToString().TrimEnd('.');
+
+            return AMLUtils.GeneratePriorityFromPositionInList(forcePriority >= 0 ? forcePriority : Priority) + "-" + ModIDFilterRegex.Replace(CurrentModData.ModID, "") + "-" + verText + "_P.pak";
         }
 
         internal int newPriority;
         internal string newModID;
         internal Version newModVersion;
-        internal void PerformNameAnalysis()
+        internal bool PerformNameAnalysis()
         {
             if (NameOnDisk == null) NameOnDisk = "";
-            List<string> nameData = NameOnDisk.Split('_')[0].Split('-').ToList();
-            int origCount = nameData.Count;
 
-            if (origCount >= 1)
+            try
             {
-                try
+                List<string> nameData = NameOnDisk.Split('_')[0].Split('-').ToList();
+                int origCount = nameData.Count;
+
+                if (origCount >= 1)
                 {
-                    newPriority = int.Parse(nameData[0]);
+                    try
+                    {
+                        newPriority = int.Parse(nameData[0]);
+                    }
+                    catch (FormatException)
+                    {
+                        newPriority = 1;
+                    }
+                    nameData.RemoveAt(0);
                 }
-                catch (FormatException)
+                else
                 {
                     newPriority = 1;
                 }
-                nameData.RemoveAt(0);
+
+                if (origCount >= 2)
+                {
+                    if (!string.IsNullOrEmpty(nameData[0])) newModID = nameData[0];
+                    nameData.RemoveAt(0);
+                }
+                else
+                {
+                    newModID = NameOnDisk.Replace(".pak", "");
+                }
+
+                newModVersion = new Version(0, 1, 0);
+                if (origCount >= 3)
+                {
+                    if (!string.IsNullOrEmpty(nameData[0])) newModVersion = new Version(nameData[0]);
+                    nameData.RemoveAt(0);
+                }
             }
-            else
+            catch
             {
-                newPriority = 1;
+                return false;
             }
 
-            if (origCount >= 2)
-            {
-                if (!string.IsNullOrEmpty(nameData[0])) newModID = nameData[0];
-                nameData.RemoveAt(0);
-            }
-            else
-            {
-                newModID = NameOnDisk.Replace(".pak", "");
-            }
-
-            newModVersion = new Version(0, 1, 0);
-            if (origCount >= 3)
-            {
-                if (!string.IsNullOrEmpty(nameData[0])) newModVersion = new Version(nameData[0]);
-                nameData.RemoveAt(0);
-            }
+            return true;
         }
 
         public static bool DissectModName(string NameOnDisk, out int newPriority, out string newModID, out Version newModVersion)
         {
-            var test = new Mod();
-            test.NameOnDisk = NameOnDisk;
-            test.PerformNameAnalysis();
-            newPriority = test.newPriority;
-            newModID = test.newModID;
-            newModVersion = test.newModVersion;
-            return true;
+            var test = new Mod
+            {
+                NameOnDisk = NameOnDisk
+            };
+            bool result = test.PerformNameAnalysis();
+            newPriority = test?.newPriority ?? 1;
+            newModID = test?.newModID;
+            newModVersion = test?.newModVersion;
+            return result;
         }
 
         public static volatile string ThunderstoreFetched = null;
@@ -247,7 +279,8 @@ namespace AstroModLoader
                     {
                         var splitted = di.URL.Split("/");
                         string failsafeFileName = splitted[splitted.Length - 1];
-                        DissectModName(failsafeFileName, out int failsafePriority, out string failsafeModID, out Version failsafeModVersion);
+                        bool dissectSucceed = DissectModName(failsafeFileName, out int failsafePriority, out string failsafeModID, out Version failsafeModVersion);
+                        if (!dissectSucceed) return null;
 
                         var idxModFailsafe = new IndexFile();
                         idxModFailsafe.OriginalURL = di.URL;
